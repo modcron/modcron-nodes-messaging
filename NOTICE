@@ -1,0 +1,5 @@
+Modcron messaging nodes
+Copyright 2026 Luumo Factory Limited
+
+This repository holds a family of Modcron plugins, each licensed under the Apache License, Version 2.0 (see LICENSE). Each
+plugin's own NOTICE (in its module folder, and in its jar as META-INF/NOTICE) lists what its jar bundles.

@@ -1,0 +1,375 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.modcron.nodes.telegram;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.modcron.kit.PollingTrigger;
+import com.modcron.kit.testing.FakeService.Answer;
+import com.modcron.node.Context;
+import com.modcron.node.Message;
+import com.modcron.node.NodeType;
+import com.modcron.testing.NodeHarness;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+class TelegramInTest {
+  FakeTelegram t;
+
+  @BeforeEach
+  void fake() throws Exception {
+    t = FakeTelegram.start();
+  }
+
+  @AfterEach
+  void close() {
+    t.close();
+  }
+
+  static List<Long> ids(NodeHarness h) {
+    h.awaitHandled(0);
+    return h.received("out").stream().map(m -> m.payload().path("updateId").asLong()).toList();
+  }
+
+  @Test
+  void aBurstArrivesInOrderPageByPageFromTheSavedOffset() {
+    for (int i = 0; i < 250; i++) {
+      t.message(111, "hello " + i);
+    }
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      List<Long> ids = ids(h);
+      assertThat(ids).hasSize(250);
+      for (int i = 0; i < 250; i++) {
+        assertThat(ids.get(i)).isEqualTo(1000L + i);
+      }
+      // the first run asks from the start; each page is confirmed by asking from after it, at once
+      assertThat(t.offsets()).startsWith("-", "1100", "1200", "1250");
+      assertThat(t.offsets().subList(4, t.offsets().size())).allMatch(o -> o.equals("1250"));
+      assertThat(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY).asLong())
+          .isEqualTo(1250);
+      var asked = t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates").getFirst();
+      assertThat(asked.q("timeout")).isEqualTo("50");
+      assertThat(asked.q("limit")).isEqualTo("100");
+      assertThat(asked.q("allowed_updates")).isEqualTo("[\"message\",\"callback_query\"]");
+    }
+  }
+
+  @Test
+  void aRestartLosesAndRepeatsNothing() {
+    for (int i = 0; i < 3; i++) {
+      t.message(111, "before " + i);
+    }
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      assertThat(ids(h)).containsExactly(1000L, 1001L, 1002L);
+      h.restart(); // as a server restart or an upgrade does: node context stays
+      Rounds.quiet();
+      t.message(111, "after 1");
+      t.message(111, "after 2");
+      Rounds.until(() -> h.received("out").size() >= 5); // the long poll, with no tick
+      Rounds.quiet();
+      assertThat(ids(h)).containsExactly(1000L, 1001L, 1002L, 1003L, 1004L);
+      // after the restart it went on from the saved place, never from the start
+      List<String> offsets = t.offsets();
+      assertThat(offsets.subList(offsets.indexOf("1003"), offsets.size())).doesNotContain("-");
+      assertThat(offsets.stream().filter(o -> o.equals("-")).count()).isEqualTo(1);
+    }
+  }
+
+  @Test
+  void anUpdateBecomesOnePayloadShape() {
+    t.message(111, "hi there");
+    t.callback(111, "yes");
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      h.awaitHandled(0);
+      List<Message> got = h.received("out");
+      JsonNode m = got.get(0).payload();
+      assertThat(m.path("updateId").asLong()).isEqualTo(1000);
+      assertThat(m.path("kind").asString()).isEqualTo("message");
+      assertThat(m.path("messageId").asLong()).isEqualTo(1);
+      assertThat(m.path("chat").path("id").asLong()).isEqualTo(111);
+      assertThat(m.path("chat").path("type").asString()).isEqualTo("private");
+      assertThat(m.path("chat").path("title").asString()).isEqualTo("Ada Lovelace");
+      assertThat(m.path("from").path("username").asString()).isEqualTo("ada");
+      assertThat(m.path("from").path("name").asString()).isEqualTo("Ada Lovelace");
+      assertThat(m.path("text").asString()).isEqualTo("hi there");
+      assertThat(m.path("date").asString()).isEqualTo("2025-12-06T05:46:40Z");
+      assertThat(m.path("files").isArray()).isTrue();
+      assertThat(m.path("update").path("message").path("text").asString()).isEqualTo("hi there");
+      JsonNode cb = got.get(1).payload();
+      assertThat(cb.path("kind").asString()).isEqualTo("callback_query");
+      assertThat(cb.path("callbackQueryId").asString()).isEqualTo("cbq-1001");
+      assertThat(cb.path("data").asString()).isEqualTo("yes");
+      assertThat(cb.path("messageId").asLong()).isEqualTo(77);
+      assertThat(cb.path("chat").path("id").asLong()).isEqualTo(111);
+      assertThat(h.log()).anyMatch(l -> l.contains("Telegram bot @modcron_test_bot"));
+    }
+  }
+
+  @Test
+  void onlyTheChosenKindsAreAskedForAndSent() {
+    t.message(111, "a message");
+    t.callback(111, "a press");
+    try (NodeHarness h =
+        Rounds.started(t.in(Map.of("updates", List.of("callback_query", "edited_message"))))) {
+      assertThat(ids(h)).containsExactly(1001L); // Telegram would not send it; the node drops it
+      assertThat(
+              t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates").getFirst().q("allowed_updates"))
+          .isEqualTo("[\"callback_query\",\"edited_message\"]");
+    }
+  }
+
+  @Test
+  void allowedChatsDropTheRestAndCountThemInTheLog() {
+    t.message(111, "from an allowed person");
+    t.message(222, "from a stranger");
+    t.groupMessage(-100123, "TheGroup", "in an allowed group");
+    t.groupMessage(-100456, null, "in another group");
+    try (NodeHarness h =
+        Rounds.started(t.in(Map.of("allowedChats", List.of("111", "@thegroup"))))) {
+      assertThat(ids(h)).containsExactly(1000L, 1002L);
+      assertThat(h.log())
+          .anyMatch(
+              l ->
+                  l.contains("Dropped an update from chat 222 (private)")
+                      && l.contains("1 update dropped"))
+          .anyMatch(
+              l ->
+                  l.contains("Dropped an update from chat -100456 (supergroup)")
+                      && l.contains("2 updates dropped"));
+      // dropped updates are confirmed too: the place is past them
+      assertThat(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY).asLong())
+          .isEqualTo(1004);
+    }
+  }
+
+  @Test
+  void anotherReaderOfTheBotIsSaidInWordsAndFailsTheTriggerWhenItStays() {
+    t.message(111, "hi");
+    t.fake.override(
+        "GET",
+        FakeTelegram.BOT + "/getUpdates",
+        s ->
+            FakeTelegram.error(
+                409,
+                "Conflict: terminated by other getUpdates request; make sure that only one bot"
+                    + " instance is running"));
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      assertThat(h.log())
+          .anyMatch(
+              l ->
+                  l.contains("Telegram answered 409: Conflict: terminated by other getUpdates")
+                      && l.contains("Something else is reading this bot's updates")
+                      && l.contains("Only one may read a bot's updates at a time"));
+      for (int i = 0; i < 8 && h.report().crashes() == 0; i++) {
+        Rounds.advance(h, Duration.ofMinutes(5));
+      }
+      assertThat(h.report().crashes()).isEqualTo(1);
+      assertThat(ids(h)).isEmpty();
+    }
+  }
+
+  @Test
+  void aRefusedTokenRaisesTheSignInAlarmAtOnce() {
+    t.fake.override(
+        "GET", FakeTelegram.BOT + "/getMe", s -> FakeTelegram.error(401, "Unauthorized"));
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      String alarm = h.awaitAlarm().text();
+      assertThat(alarm).contains("Telegram refused the sign-in").contains("401: Unauthorized");
+      t.fake.clearOverrides();
+      Rounds.advance(h, TelegramIn.RETRY_STEP);
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  @Test
+  void aThrottledPollWaitsAsLongAsTelegramAsks() {
+    t.message(111, "hi");
+    AtomicInteger calls = new AtomicInteger();
+    t.fake.override(
+        "GET",
+        FakeTelegram.BOT + "/getUpdates",
+        s -> calls.getAndIncrement() == 0 ? FakeTelegram.throttled(3) : t.getUpdates(s));
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      assertThat(ids(h)).containsExactly(1000L);
+      assertThat(h.log()).anyMatch(l -> l.contains("429") && l.contains("waiting 3 s"));
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  @Test
+  void filesAreReferencesUnlessDownloadingIsOn() {
+    t.document(111, "report.pdf", 1000L);
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      h.awaitHandled(0);
+      Message m = h.received("out").getFirst();
+      JsonNode f = m.payload().path("files").get(0);
+      assertThat(f.path("kind").asString()).isEqualTo("document");
+      assertThat(f.path("fileId").asString()).isEqualTo("doc-1000");
+      assertThat(f.path("size").asLong()).isEqualTo(1000);
+      assertThat(f.path("name").asString()).isEqualTo("report.pdf");
+      assertThat(m.payload().path("text").asString()).isEqualTo("the report");
+      assertThat(m.attachments()).isEmpty();
+      assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getFile")).isEmpty();
+    }
+  }
+
+  @Test
+  void downloadingKeepsToTheLimitAndSaysWhyAFileWasNot() {
+    long mib = 1024 * 1024;
+    t.document(111, "small.pdf", 1000L);
+    t.document(111, "big.pdf", 2 * mib); // Telegram says its size: never asked for
+    t.document(111, "unsized.pdf", null); // no size given: its answer is over the cap
+    t.fake.on(
+        "GET",
+        FakeTelegram.BOT + "/getFile",
+        s ->
+            FakeTelegram.ok(
+                FakeTelegram.F
+                    .objectNode()
+                    .put("file_id", s.q("file_id"))
+                    .put("file_path", "documents/" + s.q("file_id") + ".pdf")));
+    t.fake.on(
+        "GET", FakeTelegram.FILES + "/documents/doc-1000.pdf", s -> Answer.status(200, "%PDF-1"));
+    t.fake.on(
+        "GET",
+        FakeTelegram.FILES + "/documents/doc-1002.pdf",
+        s -> Answer.generated("%PDF", 2 * mib, "").withLength());
+    try (NodeHarness h =
+        Rounds.started(t.in(Map.of("downloadFiles", true, "downloadLimitMib", 1)))) {
+      h.awaitHandled(0);
+      List<Message> got = h.received("out");
+      assertThat(got).hasSize(3);
+      Message small = got.get(0);
+      assertThat(small.attachments()).containsKey("small.pdf");
+      assertThat(small.attachments().get("small.pdf").size()).isEqualTo(6);
+      assertThat(small.payload().path("files").get(0).path("attachment").asString())
+          .isEqualTo("small.pdf");
+      JsonNode big = got.get(1).payload().path("files").get(0);
+      assertThat(big.path("notDownloaded").asString())
+          .isEqualTo("It is 2 MiB, larger than the 1 MiB limit");
+      assertThat(got.get(1).attachments()).isEmpty();
+      JsonNode unsized = got.get(2).payload().path("files").get(0);
+      assertThat(unsized.path("notDownloaded").asString())
+          .isEqualTo("It is larger than the 1 MiB limit");
+      assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getFile"))
+          .extracting(s -> s.q("file_id"))
+          .containsExactly("doc-1000", "doc-1002");
+    }
+  }
+
+  @Test
+  void aStrangersFileIsNeverDownloaded() {
+    t.document(222, "from-a-stranger.pdf", 1000L);
+    try (NodeHarness h =
+        Rounds.started(
+            t.in(Map.of("downloadFiles", true, "allowedChats", List.of("111"))))) {
+      assertThat(ids(h)).isEmpty();
+      assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getFile")).isEmpty();
+    }
+  }
+
+  @Test
+  void triggeredByHandItEndsTheHeldPollAndLooksAtOnceLosingAndDoublingNothing() {
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      // Telegram holds the next poll open (as it does for 50 s when nothing is new)
+      int before = t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates").size();
+      t.fake.override("GET", FakeTelegram.BOT + "/getUpdates", s -> Answer.silent());
+      Rounds.until(() -> t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates").size() > before);
+      Rounds.sleep(200);
+      t.fake.clearOverrides();
+      t.message(111, "now");
+      long t0 = System.nanoTime();
+      var made = h.trigger();
+      long ms = (System.nanoTime() - t0) / 1_000_000;
+      assertThat(ms).as("ms for the trigger by hand").isLessThan(2_000);
+      assertThat(made).hasSize(1);
+      var seen = t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates");
+      assertThat(seen.subList(before, seen.size()))
+          .as("by hand: no waiting at Telegram")
+          .anyMatch(s -> "0".equals(s.q("timeout")));
+      // the loop goes on after it
+      t.message(111, "later");
+      Rounds.until(() -> h.received("out").size() == 2);
+      Rounds.quiet();
+      assertThat(ids(h)).containsExactly(1000L, 1001L);
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  @Test
+  void triggeredByHandWhileAnAnsweredPollDownloadsItsFilesItWaitsForThem() {
+    t.fake.on(
+        "GET",
+        FakeTelegram.BOT + "/getFile",
+        s ->
+            FakeTelegram.ok(
+                FakeTelegram.F
+                    .objectNode()
+                    .put("file_id", s.q("file_id"))
+                    .put("file_path", "documents/" + s.q("file_id") + ".pdf")));
+    java.util.concurrent.atomic.AtomicInteger files =
+        new java.util.concurrent.atomic.AtomicInteger();
+    for (String id : List.of("doc-1000", "doc-1001")) {
+      t.fake.on(
+          "GET",
+          FakeTelegram.FILES + "/documents/" + id + ".pdf",
+          s -> {
+            files.incrementAndGet();
+            Rounds.sleep(500);
+            return Answer.status(200, "%PDF-1");
+          });
+    }
+    try (NodeHarness h = Rounds.started(t.in(Map.of("downloadFiles", true)))) {
+      t.document(111, "a.pdf", 6L);
+      t.document(111, "b.pdf", 6L);
+      Rounds.until(() -> files.get() == 1); // answered; downloading the first file
+      // waits for the first (a page holds one update's files), then looks and gets the second
+      var made = h.trigger();
+      assertThat(made).hasSizeLessThanOrEqualTo(1);
+      Rounds.quiet();
+      assertThat(ids(h)).containsExactly(1000L, 1001L);
+      assertThat(files.get()).as("each file downloaded once").isEqualTo(2);
+      assertThat(h.received("out")).allMatch(m -> m.attachments().size() == 1);
+    }
+  }
+
+  @Test
+  void theBotTokenIsNeverInWords() {
+    t.message(111, "hi");
+    t.fake.override(
+        "GET",
+        FakeTelegram.BOT + "/getUpdates",
+        s -> FakeTelegram.error(409, "Conflict: terminated by other getUpdates request"));
+    List<String> words = new ArrayList<>();
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      for (int i = 0; i < 8 && h.report().crashes() == 0; i++) {
+        Rounds.advance(h, Duration.ofMinutes(5));
+      }
+      words.addAll(h.log());
+      h.alarmHistory().forEach(e -> words.add(e.toString()));
+    }
+    t.fake.override(
+        "GET", FakeTelegram.BOT + "/getMe", s -> FakeTelegram.error(401, "Unauthorized"));
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      words.add(h.awaitAlarm().text());
+      words.addAll(h.log());
+    }
+    assertThat(words).isNotEmpty();
+    for (String w : words) {
+      assertThat(w).doesNotContain(FakeTelegram.KEY).doesNotContain("*****");
+    }
+  }
+
+  /** The type is marked as taking outside input, so nodes after it can warn. */
+  @Test
+  void itIsMarkedAsTakingOutsideInput() {
+    assertThat(TelegramIn.class.getAnnotation(NodeType.class).takesOutsideInput()).isTrue();
+    assertThat(Telegram.class.getAnnotation(NodeType.class).takesOutsideInput()).isFalse();
+  }
+}
