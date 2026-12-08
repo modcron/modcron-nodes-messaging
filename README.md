@@ -16,7 +16,7 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 
 ## Build
 
-Needs Java 26 or newer and Maven. **This repository cannot be built from outside yet:** it compiles against the Modcron Node API (`com.modcron:modcron-node-api`) and the plugin kit, and its tests run on the Modcron engine and test harness. The Node API, engine and test harness are not published yet; the Node API will be published as its own public repository. The kit is public ([modcron-plugin-kit](https://github.com/modcron/modcron-plugin-kit)) but in no Maven repository: build it from source (`mvn install` in a checkout of it) once the Node API is available.
+Needs Java 26 or newer and Maven. It compiles against the [Modcron Node API](https://github.com/modcron/modcron-node-api) (`com.modcron:modcron-node-api`; its [releases page](https://github.com/modcron/modcron-node-api/releases) has the jar and the `mvn install:install-file` command in its README). Its tests run on Modcron's engine and test harness, which are not public yet, so the full `mvn verify` cannot be run from outside yet. The plugin kit is public ([modcron-plugin-kit](https://github.com/modcron/modcron-plugin-kit)) but in no Maven repository: build it from source (`mvn install` in a checkout of it) after installing the Node API.
 
 ```
 mvn verify                      # every plugin, with its tests
