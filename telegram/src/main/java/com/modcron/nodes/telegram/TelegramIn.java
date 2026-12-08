@@ -127,7 +127,7 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
                       + " message is sent.")
           Integer downloadLimitMib) {}
 
-  private volatile BotApi api;
+  private volatile BotApi.Client client;
 
   /** The other bot the node log was last told of, so it is said once. */
   private volatile String toldOtherBot;
@@ -179,14 +179,15 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
 
   @Override
   protected void started(TriggerHost<Config> host) throws Exception {
-    api = BotApi.of(host, host.config().bot(), waits(), limit(host.config()));
+    client = new BotApi.Client(host.config().bot(), waits(), limit(host.config()));
+    client.startWith(BotApi.of(host, host.config().bot(), waits(), limit(host.config())));
   }
 
   @Override
   protected void stopping(TriggerHost<Config> host) {
-    BotApi a = api;
-    if (a != null) {
-      a.close();
+    BotApi.Client k = client;
+    if (k != null) {
+      k.close();
     }
   }
 
@@ -220,12 +221,17 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
   @Override
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
-    Config c = poll.config();
-    BotApi a = BotApi.current(api, host, c.bot(), waits(), limit(c));
-    if (a != api) {
-      api = a; // the service's token or server changed: asked again who the bot is
-      checked = false;
+    try (BotApi.Use use = client.take(host)) {
+      if (use.changed()) {
+        checked = false; // the service's token or server changed: asked again who the bot is
+      }
+      return poll(poll, use.api());
     }
+  }
+
+  private Page poll(Poll<Config> poll, BotApi a) throws Exception {
+    TriggerHost<Config> host = poll.host();
+    Config c = poll.config();
     if (!checked) {
       JsonNode me = a.read("getMe", Map.of(), null);
       host.log().info("Reading the updates of the Telegram bot @" + me.path("username").asString(""));

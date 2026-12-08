@@ -351,7 +351,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
               help = "A link the button opens. Give this or callback data. May use {{path}}.")
           String url) {}
 
-  private volatile BotApi api;
+  private volatile BotApi.Client client;
   private volatile boolean alarmRaised;
 
   /**
@@ -362,8 +362,9 @@ public class Telegram implements ProcessNode<Telegram.Config> {
   @Override
   public void start(NodeHost<Config> host) throws Exception {
     Config c = host.config();
+    client = new BotApi.Client(c.bot(), null, limit(c));
     try {
-      api = BotApi.of(host, c.bot(), null, limit(c));
+      client.startWith(BotApi.of(host, c.bot(), null, limit(c)));
     } catch (NodeError e) {
       host.alarm(e.getMessage());
       host.log().error(e.getMessage());
@@ -402,9 +403,9 @@ public class Telegram implements ProcessNode<Telegram.Config> {
 
   @Override
   public void stop(NodeHost<Config> host) {
-    BotApi a = api;
-    if (a != null) {
-      a.close();
+    BotApi.Client k = client;
+    if (k != null) {
+      k.close();
     }
   }
 
@@ -414,14 +415,16 @@ public class Telegram implements ProcessNode<Telegram.Config> {
     String op = Support.blank(c.operation()) ? SEND_MESSAGE : c.operation();
     // A bot token changed on the running service (a secret: no deploy, so no restart) is used
     // from this message on. The service gone, or its token not one, is said in words.
-    BotApi a = BotApi.current(api, host, c.bot(), null, limit(c));
-    if (a != api) {
-      boolean wasBroken = api == null;
-      api = a;
-      if (wasBroken) {
+    try (BotApi.Use use = client.take(host)) {
+      if (use.first()) {
         host.clearAlarm(); // the service has a usable token now
       }
+      return handle(in, host, use.api(), op);
     }
+  }
+
+  private Outputs handle(Message in, NodeHost<Config> host, BotApi a, String op)
+      throws NodeError {
     Message out =
         switch (op) {
           case SEND_MESSAGE -> sendMessage(in, host, a);

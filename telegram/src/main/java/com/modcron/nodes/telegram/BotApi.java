@@ -44,7 +44,13 @@ final class BotApi implements AutoCloseable {
   private final String bot; // "/bot<token>"
   private final String files; // "/file/bot<token>"
 
-  private BotApi(KitHttp http, TelegramBot settings, String token) {
+  // How many messages or polls are using this client now, and whether it has been replaced (or its
+  // node stopped): it is closed when both are so, never under a call still using it.
+  private int inUse; // guarded by this
+  private boolean retired; // guarded by this
+  private boolean closed; // guarded by this
+
+  BotApi(KitHttp http, TelegramBot settings, String token) {
     this.http = http;
     this.settings = settings;
     this.bot = "/bot" + token;
@@ -103,27 +109,140 @@ final class BotApi implements AutoCloseable {
   }
 
   /**
-   * This client if the service's settings are still the ones it was made from, else a new one
-   * made from them (and this one closed): a bot token changed on a running service is used from
-   * the next poll or message on, with no reset.
-   *
-   * @throws NodeError in words if the service is gone or its new token is not one (this client is
-   *     then kept, and closed with the node)
+   * A node's client, kept from message to message (or poll to poll) and made again when the
+   * service's settings change: a bot token changed on a running service is used from the next poll
+   * or message on, with no reset. A replaced client is closed once the last call using it has
+   * ended, so no call is cut off by a change seen by another call of the same node (a trigger by
+   * hand beside a poll), nor by a stop while a handler is still sending; two calls that see the
+   * change together make one new client, not two. After the stop no client is given out.
    */
-  static BotApi current(
-      BotApi now, NodeHost<?> host, String service, Sleeper waits, long attachmentCap)
-      throws NodeError {
-    TelegramBot b = settings(host, service);
-    if (now != null && now.uses(b)) {
-      return now;
+  static final class Client {
+    private final String service;
+    private final Sleeper waits;
+    private final long attachmentCap;
+    private BotApi api; // guarded by this; null until there is one that works
+    private boolean stopped; // guarded by this
+
+    Client(String service, Sleeper waits, long attachmentCap) {
+      this.service = service;
+      this.waits = waits;
+      this.attachmentCap = attachmentCap;
     }
-    BotApi fresh = of(host, service, b, waits, attachmentCap, KitHttp.MAX_TRIES);
-    if (now != null) {
-      now.close();
-      host.log().info(
-          "The Telegram bot service '" + service + "' changed: its new settings are used from now on");
+
+    /**
+     * The client for one message or poll, made from the service's settings as they are now; give
+     * it back by closing the use.
+     *
+     * @throws NodeError in words if the service is gone or its token is not one (the client before
+     *     is then kept), or the node has stopped
+     */
+    Use take(NodeHost<?> host) throws NodeError {
+      return take(
+          settings(host, service),
+          b -> of(host, service, b, waits, attachmentCap, KitHttp.MAX_TRIES),
+          host);
     }
-    return fresh;
+
+    /** Makes a client from settings. */
+    interface Maker {
+      BotApi make(TelegramBot settings) throws NodeError;
+    }
+
+    Use take(TelegramBot now, Maker make, NodeHost<?> log) throws NodeError {
+      synchronized (this) {
+        if (stopped) {
+          throw new NodeError(
+              "The Telegram node has stopped: nothing more is sent through the bot service '"
+                  + service
+                  + "'");
+        }
+        BotApi before = api;
+        if (before == null || !before.uses(now)) {
+          api = make.make(now);
+          if (before != null) {
+            before.retire();
+            if (log != null) {
+              log.log()
+                  .info(
+                      "The Telegram bot service '"
+                          + service
+                          + "' changed: its new settings are used from now on");
+            }
+          }
+        }
+        api.enter();
+        return new Use(api, api != before, before == null);
+      }
+    }
+
+    /** The client as the node starts; it is used until the service's settings change. */
+    synchronized void startWith(BotApi first) {
+      if (stopped) {
+        first.retire();
+        return;
+      }
+      api = first;
+    }
+
+    /** As the node stops: the client is closed once no message or poll is using it. */
+    void close() {
+      BotApi a;
+      synchronized (this) {
+        stopped = true;
+        a = api;
+        api = null;
+      }
+      if (a != null) {
+        a.retire();
+      }
+    }
+  }
+
+  /**
+   * One message's or poll's use of a client: {@code changed} when it was made for this one (the
+   * service's settings changed, or there was none), {@code first} when there was none before.
+   */
+  record Use(BotApi api, boolean changed, boolean first) implements AutoCloseable {
+    @Override
+    public void close() {
+      api.leave();
+    }
+  }
+
+  private synchronized void enter() {
+    if (closed) {
+      throw new IllegalStateException("closed");
+    }
+    inUse++;
+  }
+
+  private void leave() {
+    boolean now;
+    synchronized (this) {
+      inUse--;
+      now = retired && inUse == 0 && !closed;
+      closed |= now;
+    }
+    if (now) {
+      http.close();
+    }
+  }
+
+  private void retire() {
+    boolean now;
+    synchronized (this) {
+      retired = true;
+      now = inUse == 0 && !closed;
+      closed |= now;
+    }
+    if (now) {
+      http.close();
+    }
+  }
+
+  /** Whether it is closed (for tests). */
+  synchronized boolean isClosed() {
+    return closed;
   }
 
   private static BotApi of(
@@ -275,8 +394,9 @@ final class BotApi implements AutoCloseable {
     }
   }
 
+  /** Closes it, once no message or poll is using it. */
   @Override
   public void close() {
-    http.close();
+    retire();
   }
 }
