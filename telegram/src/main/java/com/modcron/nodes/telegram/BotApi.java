@@ -40,11 +40,13 @@ final class BotApi implements AutoCloseable {
   static final JsonMapper JSON = JsonMapper.builder().build();
 
   private final KitHttp http;
+  private final TelegramBot settings; // what it was made from: the token and the Bot API server
   private final String bot; // "/bot<token>"
   private final String files; // "/file/bot<token>"
 
-  private BotApi(KitHttp http, String token) {
+  private BotApi(KitHttp http, TelegramBot settings, String token) {
     this.http = http;
+    this.settings = settings;
     this.bot = "/bot" + token;
     this.files = "/file/bot" + token;
   }
@@ -65,6 +67,16 @@ final class BotApi implements AutoCloseable {
   /** As above, with at most this many tries a call (1: each call is sent once, with no wait). */
   static BotApi of(NodeHost<?> host, String service, Sleeper waits, long attachmentCap, int tries)
       throws NodeError {
+    return of(host, service, settings(host, service), waits, attachmentCap, tries);
+  }
+
+  /**
+   * The service's settings as they are now: the server fills in its secret fields at each call, so
+   * a bot token changed in the secrets store (which restarts no node) is seen here at once.
+   *
+   * @throws NodeError in words if there is no such service
+   */
+  static TelegramBot settings(NodeHost<?> host, String service) throws NodeError {
     if (service == null || service.isBlank()) {
       throw new NodeError("Choose a Telegram bot service");
     }
@@ -72,6 +84,51 @@ final class BotApi implements AutoCloseable {
     if (b == null) {
       throw new NodeError("There is no Telegram bot service named '" + service + "'");
     }
+    return b;
+  }
+
+  /**
+   * The bot's number: the part of its token before the colon, which is the bot's Telegram id (not
+   * a secret: anyone the bot writes to sees it). A new token for the same bot keeps it.
+   */
+  String botNumber() {
+    String t = settings.token() == null ? "" : settings.token().strip();
+    int colon = t.indexOf(':');
+    return colon > 0 ? t.substring(0, colon) : "";
+  }
+
+  /** Whether this client was made from these settings (the same token and Bot API server). */
+  boolean uses(TelegramBot now) {
+    return settings.equals(now);
+  }
+
+  /**
+   * This client if the service's settings are still the ones it was made from, else a new one
+   * made from them (and this one closed): a bot token changed on a running service is used from
+   * the next poll or message on, with no reset.
+   *
+   * @throws NodeError in words if the service is gone or its new token is not one (this client is
+   *     then kept, and closed with the node)
+   */
+  static BotApi current(
+      BotApi now, NodeHost<?> host, String service, Sleeper waits, long attachmentCap)
+      throws NodeError {
+    TelegramBot b = settings(host, service);
+    if (now != null && now.uses(b)) {
+      return now;
+    }
+    BotApi fresh = of(host, service, b, waits, attachmentCap, KitHttp.MAX_TRIES);
+    if (now != null) {
+      now.close();
+      host.log().info(
+          "The Telegram bot service '" + service + "' changed: its new settings are used from now on");
+    }
+    return fresh;
+  }
+
+  private static BotApi of(
+      NodeHost<?> host, String service, TelegramBot b, Sleeper waits, long attachmentCap, int tries)
+      throws NodeError {
     String token = b.token() == null ? "" : b.token().strip();
     if (token.isEmpty()) {
       throw new NodeError("The Telegram bot service '" + service + "' has no bot token");
@@ -100,7 +157,7 @@ final class BotApi implements AutoCloseable {
     if (waits != null) {
       kit.waits(waits);
     }
-    return new BotApi(kit.build(), token);
+    return new BotApi(kit.build(), b, token);
   }
 
   /** Whether the node is simulated: the client makes one try and never waits. */

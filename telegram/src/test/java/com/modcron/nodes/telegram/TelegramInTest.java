@@ -51,7 +51,7 @@ class TelegramInTest {
       // the first run asks from the start; each page is confirmed by asking from after it, at once
       assertThat(t.offsets()).startsWith("-", "1100", "1200", "1250");
       assertThat(t.offsets().subList(4, t.offsets().size())).allMatch(o -> o.equals("1250"));
-      assertThat(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY).asLong())
+      assertThat(TelegramIn.offset(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY)))
           .isEqualTo(1250);
       var asked = t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates").getFirst();
       assertThat(asked.q("timeout")).isEqualTo("50");
@@ -143,7 +143,7 @@ class TelegramInTest {
                   l.contains("Dropped an update from chat -100456 (supergroup)")
                       && l.contains("2 updates dropped"));
       // dropped updates are confirmed too: the place is past them
-      assertThat(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY).asLong())
+      assertThat(TelegramIn.offset(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY)))
           .isEqualTo(1004);
     }
   }
@@ -371,5 +371,137 @@ class TelegramInTest {
   void itIsMarkedAsTakingOutsideInput() {
     assertThat(TelegramIn.class.getAnnotation(NodeType.class).takesOutsideInput()).isTrue();
     assertThat(Telegram.class.getAnnotation(NodeType.class).takesOutsideInput()).isFalse();
+  }
+
+  @Test
+  void aNewTokenForTheSameBotIsUsedFromTheNextPollWithoutAReset() {
+    // the token revoked at @BotFather and a new one given to the running service: a secret, so
+    // no deploy restarts the node
+    String renewed = "123456789:AAFrenewedTokenNotReal-9876543210_zyx";
+    String bot2 = "/bot" + renewed;
+    t.fake.on("GET", bot2 + "/getMe", s -> FakeTelegram.ok(FakeTelegram.me()));
+    t.fake.on("GET", bot2 + "/getUpdates", t::getUpdates);
+    t.message(111, "before");
+    NodeHarness.Builder b = t.in(Map.of());
+    try (NodeHarness h = Rounds.started(b)) {
+      Rounds.until(() -> h.received("out").size() == 1);
+      // the old token stops working, as at Telegram once it is revoked
+      t.fake.override("GET", FakeTelegram.BOT + "/getUpdates", s -> FakeTelegram.error(401, "Unauthorized"));
+      b.service("bot", new TelegramBot(renewed, t.base()));
+      t.message(111, "after");
+      Rounds.until(() -> h.received("out").size() == 2);
+      Rounds.quiet();
+      assertThat(ids(h)).containsExactly(1000L, 1001L); // from the same place: nothing lost or doubled
+      assertThat(t.fake.seen("GET", bot2 + "/getUpdates")).isNotEmpty();
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  @Test
+  void anotherBotsTokenReadsThatBotsUpdatesAsOnAFirstRun() {
+    anotherBot(0);
+  }
+
+  @Test
+  void anotherBotsTokenWhoseFirstPollFailsNeverSendsTheOldBotsPlace() {
+    // the first polls with the other bot's token fail (Telegram down): the next must still send
+    // no offset, or Telegram would drop that bot's updates below the old bot's place
+    anotherBot(6);
+  }
+
+  /** The service given another bot's token; that bot's first {@code failing} getUpdates fail. */
+  void anotherBot(int failing) {
+    String other = "987654321:AAFotherBotTokenNotReal-0123456789_ab";
+    String bot2 = "/bot" + other;
+    AtomicInteger asked = new AtomicInteger();
+    t.fake.on("GET", bot2 + "/getMe", s -> FakeTelegram.ok(FakeTelegram.me()));
+    t.fake.on(
+        "GET",
+        bot2 + "/getUpdates",
+        s -> {
+          if (asked.incrementAndGet() <= failing) {
+            return FakeTelegram.error(502, "Bad Gateway");
+          }
+          // the other bot's own update ids are lower than the first bot's place
+          var r = FakeTelegram.F.arrayNode();
+          if (s.q("offset") == null || Long.parseLong(s.q("offset")) <= 5) {
+            r.addObject()
+                .put("update_id", 5)
+                .putObject("message")
+                .put("message_id", 1)
+                .put("date", 0)
+                .put("text", "to the other bot")
+                .putObject("chat")
+                .put("id", 111)
+                .put("type", "private");
+          }
+          return FakeTelegram.ok(r);
+        });
+    t.message(111, "before");
+    NodeHarness.Builder b = t.in(Map.of());
+    try (NodeHarness h = Rounds.started(b)) {
+      Rounds.until(() -> h.received("out").size() == 1);
+      b.service("bot", new TelegramBot(other, t.base()));
+      if (failing > 0) {
+        Rounds.until(() -> asked.get() >= 1);
+        for (int i = 0; i < 10 && h.received("out").size() < 2; i++) {
+          Rounds.advance(h, Duration.ofMinutes(16)); // the outage's waits
+        }
+      }
+      Rounds.until(() -> h.received("out").size() == 2);
+      Rounds.quiet();
+      assertThat(ids(h)).containsExactly(1000L, 5L);
+      var seen = t.fake.seen("GET", bot2 + "/getUpdates");
+      assertThat(seen.subList(0, failing + 1)).allMatch(s -> s.q("offset") == null);
+      JsonNode place = h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY);
+      assertThat(TelegramIn.botOf(place)).isEqualTo("987654321");
+      assertThat(TelegramIn.offset(place)).isEqualTo(6);
+      // read as on a first run (the backlog Telegram keeps), and said once in the node log
+      assertThat(h.log().stream().filter(l -> l.contains("token of another bot")).count())
+          .isEqualTo(1);
+    }
+  }
+
+  /**
+   * Telegram In whose stop leaves its place as 0.1.0 saved it: the next update id alone, with no
+   * bot number.
+   */
+  @NodeType(id = "telegram-in-from-0-1-0", name = "Telegram In", category = "telegram")
+  public static class As010 extends FakeTelegram.TestIn {
+    @Override
+    protected void stopping(com.modcron.node.TriggerHost<Config> host) {
+      var ctx = host.context(Context.Level.NODE);
+      JsonNode place = ctx.get(PollingTrigger.PLACE_KEY);
+      if (place != null) {
+        ctx.set(PollingTrigger.PLACE_KEY, tools.jackson.databind.node.LongNode.valueOf(
+            TelegramIn.offset(place))); // the update id alone, as 0.1.0 saved it
+      }
+      super.stopping(host);
+    }
+  }
+
+  @Test
+  void anUpgradeFrom010KeepsItsPlaceAndAdoptsTheBotItHas() {
+    for (int i = 0; i < 3; i++) {
+      t.message(111, "before " + i);
+    }
+    var b =
+        NodeHarness.of(As010.class).config(Map.of("bot", "bot")).service("bot", t.bot());
+    try (NodeHarness h = Rounds.started(b)) {
+      assertThat(ids(h)).containsExactly(1000L, 1001L, 1002L);
+      h.restart(); // the stop leaves a place and no bot number, as 0.1.0 did; then 0.2 starts
+      Rounds.quiet();
+      t.message(111, "after");
+      Rounds.until(() -> h.received("out").size() >= 4);
+      Rounds.quiet();
+      assertThat(ids(h)).containsExactly(1000L, 1001L, 1002L, 1003L); // none again, none lost
+      List<String> offsets = t.offsets();
+      assertThat(offsets.stream().filter(o -> o.equals("-")).count())
+          .as("from the start only on the first run")
+          .isEqualTo(1);
+      assertThat(TelegramIn.botOf(h.context(Context.Level.NODE).get(PollingTrigger.PLACE_KEY)))
+          .isEqualTo("123456789"); // adopted
+      assertThat(h.log()).noneMatch(l -> l.contains("another bot"));
+    }
   }
 }

@@ -352,7 +352,6 @@ public class Telegram implements ProcessNode<Telegram.Config> {
           String url) {}
 
   private volatile BotApi api;
-  private volatile String cannotStart;
   private volatile boolean alarmRaised;
 
   /**
@@ -366,7 +365,6 @@ public class Telegram implements ProcessNode<Telegram.Config> {
     try {
       api = BotApi.of(host, c.bot(), null, limit(c));
     } catch (NodeError e) {
-      cannotStart = e.getMessage();
       host.alarm(e.getMessage());
       host.log().error(e.getMessage());
       return;
@@ -414,9 +412,15 @@ public class Telegram implements ProcessNode<Telegram.Config> {
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
     Config c = host.config();
     String op = Support.blank(c.operation()) ? SEND_MESSAGE : c.operation();
-    BotApi a = api;
-    if (a == null) {
-      throw new NodeError(cannotStart == null ? "The node has not started" : cannotStart);
+    // A bot token changed on the running service (a secret: no deploy, so no restart) is used
+    // from this message on. The service gone, or its token not one, is said in words.
+    BotApi a = BotApi.current(api, host, c.bot(), null, limit(c));
+    if (a != api) {
+      boolean wasBroken = api == null;
+      api = a;
+      if (wasBroken) {
+        host.clearAlarm(); // the service has a usable token now
+      }
     }
     Message out =
         switch (op) {

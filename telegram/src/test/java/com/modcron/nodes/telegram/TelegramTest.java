@@ -433,4 +433,37 @@ class TelegramTest {
       assertThat(w).doesNotContain(FakeTelegram.KEY).doesNotContain("*****");
     }
   }
+
+  @Test
+  void aTokenChangedOnTheRunningServiceIsUsedFromTheNextMessage() {
+    String renewed = "123456789:AAFrenewedTokenNotReal-9876543210_zyx";
+    t.fake.on("POST", "/bot" + renewed + "/sendMessage", s -> FakeTelegram.ok(sent(s)));
+    NodeHarness.Builder b = t.node(Map.of("text", "hello"));
+    try (NodeHarness h = b.start()) {
+      h.send(FROM_TELEGRAM_IN);
+      h.next("out");
+      b.service("bot", new TelegramBot(renewed, t.base()));
+      h.send(FROM_TELEGRAM_IN);
+      h.next("out");
+      assertThat(sends()).hasSize(1); // the old token's path once
+      assertThat(t.fake.seen("POST", "/bot" + renewed + "/sendMessage")).hasSize(1);
+      assertThat(h.log()).anyMatch(l -> l.contains("changed: its new settings are used"));
+    }
+  }
+
+  @Test
+  void aServiceThatHadNoTokenAtStartWorksOnceItHasOne() {
+    NodeHarness.Builder b =
+        t.node(Map.of("text", "hello")).service("bot", new TelegramBot("", t.base()));
+    try (NodeHarness h = b.start()) {
+      assertThat(h.awaitAlarm().text()).contains("has no bot token");
+      h.send(FROM_TELEGRAM_IN);
+      assertThat(h.nextError().error().what()).contains("has no bot token");
+      b.service("bot", t.bot());
+      h.send(FROM_TELEGRAM_IN);
+      h.next("out");
+      assertThat(h.alarm()).isNull();
+      assertThat(sends()).hasSize(1);
+    }
+  }
 }

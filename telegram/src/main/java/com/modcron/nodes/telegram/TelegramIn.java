@@ -23,7 +23,6 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.LongNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
@@ -129,6 +128,9 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
           Integer downloadLimitMib) {}
 
   private volatile BotApi api;
+
+  /** The other bot the node log was last told of, so it is said once. */
+  private volatile String toldOtherBot;
   private volatile boolean checked;
   private final AtomicLong dropped = new AtomicLong();
 
@@ -190,21 +192,63 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
 
   @Override
   protected String describe(JsonNode place) {
-    return place == null ? "the first run" : "update " + place.asLong();
+    return place == null ? "the first run" : "update " + offset(place);
+  }
+
+  /**
+   * The place: the next update id with the number of the bot it belongs to, {@code {"bot":
+   * "123456789", "next": 1003}}, saved together so neither is ever without the other. 0.1.0 saved
+   * the update id alone (a number): that place is taken as the bot's the service has now.
+   */
+  static JsonNode place(String bot, long next) {
+    ObjectNode p = Support.F.objectNode();
+    p.put("bot", bot);
+    p.put("next", next);
+    return p;
+  }
+
+  /** The next update id a place says. */
+  static long offset(JsonNode place) {
+    return place.isObject() ? place.path("next").asLong() : place.asLong();
+  }
+
+  /** The bot a place belongs to, or null for a place 0.1.0 saved (whichever bot it has now). */
+  static String botOf(JsonNode place) {
+    return place.isObject() ? place.path("bot").asString("") : null;
   }
 
   @Override
   protected Page poll(Poll<Config> poll) throws Exception {
     TriggerHost<Config> host = poll.host();
     Config c = poll.config();
-    BotApi a = api;
+    BotApi a = BotApi.current(api, host, c.bot(), waits(), limit(c));
+    if (a != api) {
+      api = a; // the service's token or server changed: asked again who the bot is
+      checked = false;
+    }
     if (!checked) {
       JsonNode me = a.read("getMe", Map.of(), null);
       host.log().info("Reading the updates of the Telegram bot @" + me.path("username").asString(""));
       checked = true;
     }
     Map<String, String> q = new LinkedHashMap<>();
-    long offset = poll.firstRun() ? -1 : poll.place().asLong();
+    String bot = a.botNumber();
+    long offset = -1;
+    if (!poll.firstRun()) {
+      // Update ids are a bot's own: the next update id of another bot (the service given another
+      // bot's token) would make Telegram drop this bot's updates below it as confirmed. So a place
+      // of another bot is not used: its updates are read as on a first run.
+      String placeBot = botOf(poll.place());
+      if (placeBot == null || placeBot.equals(bot)) {
+        offset = offset(poll.place());
+      } else if (!bot.equals(toldOtherBot)) {
+        toldOtherBot = bot;
+        host.log().info(
+            "The service now has the token of another bot (number "
+                + bot
+                + "): its updates are read as on a first run, not from the place of the bot before");
+      }
+    }
     if (offset >= 0) {
       q.put("offset", Long.toString(offset));
     }
@@ -246,12 +290,12 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
           // One update's files at a time in working memory: the page ends after it, and the next
           // poll follows at once.
           items.add(item);
-          return Page.last(items, LongNode.valueOf(id + 1));
+          return Page.last(items, place(bot, id + 1));
         }
       }
       items.add(item);
     }
-    return Page.last(items, next >= 0 ? LongNode.valueOf(next) : null);
+    return Page.last(items, next >= 0 ? place(bot, next) : null);
   }
 
   /** The kinds asked for: the default when none is chosen. */
