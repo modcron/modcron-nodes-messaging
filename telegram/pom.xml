@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-telegram</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2-SNAPSHOT</version>
   <name>Modcron Telegram nodes</name>
   <description>Telegram bot nodes for Modcron: Telegram In (long polling, no public address needed) and Telegram (send, edit, delete, answer button presses, get files and chats).</description>
 
