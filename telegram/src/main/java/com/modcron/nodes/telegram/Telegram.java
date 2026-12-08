@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.modcron.nodes.telegram;
 
+import com.modcron.kit.Why;
 import com.modcron.kit.CallFailed;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.Multipart;
@@ -397,7 +398,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
         host.log().warn("Could not check the bot token with Telegram now: " + f.getMessage());
       }
     } catch (NodeError e) {
-      host.log().warn("Could not check the bot token with Telegram: " + e.getMessage());
+      host.log().warn("Could not check the bot token with Telegram: " + Why.of(e));
     }
   }
 
@@ -517,7 +518,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
                 + " parts of the text were sent; part "
                 + (i + 1)
                 + " failed: "
-                + e.getMessage(),
+                + Why.of(e),
             e);
       }
     }

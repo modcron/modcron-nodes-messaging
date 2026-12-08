@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.modcron.nodes.telegram;
 
+import com.modcron.kit.Why;
 import com.modcron.node.Message;
 import com.modcron.node.NodeError;
 import com.modcron.node.Path;
@@ -27,7 +28,7 @@ final class Support {
     try {
       return Path.render(template, in).strip();
     } catch (IllegalArgumentException e) {
-      throw new NodeError("Bad path in a field: " + e.getMessage(), e);
+      throw new NodeError("Bad path in a field: " + Why.of(e), e);
     }
   }
 
@@ -39,7 +40,7 @@ final class Support {
     try {
       return Path.render(template, in);
     } catch (IllegalArgumentException e) {
-      throw new NodeError("Bad path in a field: " + e.getMessage(), e);
+      throw new NodeError("Bad path in a field: " + Why.of(e), e);
     }
   }
 
@@ -69,7 +70,7 @@ final class Support {
       return Path.parse(blank(resultPath) ? "payload.telegram" : resultPath.strip())
           .write(in, result);
     } catch (IllegalArgumentException e) {
-      throw new NodeError("Cannot write the result: " + e.getMessage(), e);
+      throw new NodeError("Cannot write the result: " + Why.of(e), e);
     }
   }
 
@@ -97,7 +98,7 @@ final class Support {
         }
       }
     } catch (IllegalArgumentException e) {
-      problems.add(Problem.error(field, e.getMessage()));
+      problems.add(Problem.error(field, Why.of(e)));
     }
   }
 

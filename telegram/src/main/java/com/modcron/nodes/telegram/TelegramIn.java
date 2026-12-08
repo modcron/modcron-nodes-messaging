@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.modcron.nodes.telegram;
 
+import com.modcron.kit.Why;
 import com.modcron.kit.CallFailed;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.Page;
@@ -384,7 +385,7 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
         } else if (kind == CallFailed.Kind.REFUSED || kind == CallFailed.Kind.NOT_ON_SERVICE) {
           file.put("notDownloaded", e.getMessage());
           host.log().warn("A file of update " + payload.path("updateId") + " was not downloaded: "
-              + e.getMessage());
+              + Why.of(e));
         } else {
           throw e;
         }

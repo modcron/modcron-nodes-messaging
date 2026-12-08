@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.modcron.nodes.telegram;
 
+import com.modcron.kit.Why;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
 import com.modcron.kit.KitRequest;
@@ -265,7 +266,7 @@ final class BotApi implements AutoCloseable {
       kit = KitHttp.of(host, b.server());
     } catch (IllegalArgumentException e) {
       throw new NodeError(
-          "The Bot API server of the Telegram bot service '" + service + "': " + e.getMessage());
+          "The Bot API server of the Telegram bot service '" + service + "': " + Why.of(e));
     }
     kit.service(SERVICE)
         .secret(token)
