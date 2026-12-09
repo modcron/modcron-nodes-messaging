@@ -7,8 +7,9 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 | Telegram | `telegram` | `modcron-nodes-telegram` | `telegram-in`, `telegram` | `telegram-bot` |
 | Email | `email` | `modcron-nodes-email` | `email-in`, `email-send` | `email-account` |
 | Slack | `slack` | `modcron-nodes-slack` | `slack-in`, `slack-send` | `slack-bot` |
+| Discord | `discord` | `modcron-nodes-discord` | `discord-in`, `discord` | `discord-webhook`, `discord-bot`, `discord-app` |
 
-**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. Try them with accounts of your own and tell us what you find.
+**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. Try them with accounts of your own and tell us what you find.
 
 ## How these plugins are built
 
@@ -96,6 +97,74 @@ One operation per Modcron message. The **Chat** defaults to `{{payload.chat.id}}
 ### Tests
 
 The tests run against the kit's `FakeService` standing in for the Bot API. They cover long-poll paging from the saved offset, a restart with no loss and no repeat, 409, 401, 429 with `retry_after`, no resend after a lost connection, allowed chats, file download limits, simulation, and that the bot token never appears in a log line, an error, an alarm or a payload. The kit's `PollerMatrix` runs against Telegram In. The **limit test** runs Telegram In with a burst of 1,000 updates and *get file* at its limit, at once, in a JVM with a 128 MB heap (`SmallHeap`, `SmallServer`). The result must be a result or a refusal in words, never an exit.
+
+## Discord
+
+Two node types and three services, in the palette category **Discord**. **Version 1 has no Gateway** (the websocket a bot stays connected to): the plugin hears no ordinary chat, reactions or presence. It hears *interactions* (slash commands, buttons and menus, forms), which Discord sends to an address of yours, and it sends messages by webhook, as a bot, or as the answer to an interaction.
+
+**Not yet tried against the real Discord.** The tests run against a stand-in for Discord's HTTP API, and `discord.com` is never called by them. Try it with an application of your own and tell us what you find.
+
+### The services
+
+| Service | Fields | Used by |
+|---|---|---|
+| Discord webhook (`discord-webhook`) | *Webhook URL*: a secret. The whole URL Discord shows in Channel settings, Integrations, Webhooks (`https://discord.com/api/webhooks/<id>/<token>`). | Discord, sending by webhook |
+| Discord bot (`discord-bot`) | *Bot token*: a secret, from the Developer Portal (Bot, Reset Token). *API server*: `https://discord.com/api/v10` unless you reach Discord another way. | Discord, sending as a bot |
+| Discord application (`discord-app`) | *Public key*: a secret, 64 letters and digits from General Information in the Developer Portal. *Application ID*: optional. *API server*, as above. | Discord In (checks signatures); Discord, answering an interaction |
+
+Nodes hold no token, URL or key. A token or key changed on a running service is used from the next send or request, with no reset. Nothing secret is ever in an error, a log line, an alarm, the preview or a Modcron message.
+
+### Discord In (`discord-in`)
+
+Receives what people do with your application, as one Modcron message per interaction. In the Developer Portal, under General Information, put the node's address in **Interactions Endpoint URL**: the address your server is reached at from the internet over https, ending in `/hooks/<namespace id><path>` for the standard listener. Discord checks it when you save, so deploy the flow first.
+
+| Field | Meaning |
+|---|---|
+| Application | the Discord application service |
+| Path, Listener | the endpoint's path (default `/discord`) and which HTTP listener for flows holds it |
+| Hear | `command` (a slash command, or a command from a right-click menu), `button or menu`, `form`. Default: all three. Anything else is answered in words and not sent into the flow. |
+| Allowed servers | optional server IDs. Interactions from other servers (and private chats) are answered "This is not available here." and counted in the node log. **Anyone who can use the application's commands reaches the flow**: name the servers here for any flow that acts on commands. |
+| Answer only the person | the "thinking" of a command, and the answer that replaces it, is shown only to the person who used it. Discord decides this with the first answer. |
+
+- **Every request is checked.** Discord signs each request with the application's key (Ed25519, over the timestamp header and the body exactly as received). A request without the signature headers, with a signature that is not Discord's, or whose timestamp is not within 5 minutes of now is refused **401** (Discord requires this) and counted in the node log. The check uses the Java platform's own Ed25519; no library.
+- **Discord's PING** is answered with a PONG at once.
+- **Answered within 3 seconds, by the node itself.** A command or a form is answered "thinking" (Discord shows *the application is thinking*), a button press or menu choice is acknowledged silently, and the interaction goes into the flow. The flow answers with the **Discord** node set to send by *interaction*, which uses `payload.token` and `payload.applicationId` and may answer for 15 minutes. If the flow is backed up the request is answered 503 in words and nothing is sent into the flow.
+- **Autocomplete** requests are answered with no choices and not sent into the flow.
+
+```json
+{ "interactionId": "1001", "applicationId": "333", "token": "…", "kind": "command",
+  "commandType": 1, "name": "weather", "subcommand": "forecast",
+  "options": {"city": "Oslo", "days": 3},
+  "guildId": "444", "channelId": "222",
+  "user": {"id": "9", "username": "ada", "globalName": "Ada"}, "memberRoles": ["r1"],
+  "locale": "en-US",
+  "data": { "…": "Discord's own data of the interaction, as it came" } }
+```
+
+A button or menu has `customId`, `componentType`, `values` and the `messageId` it was on; a form has `customId` and `fields` (each field's `custom_id` and its text). `token` is the interaction's token: it is a credential for 15 minutes, so do not log it.
+
+### Discord (`discord`)
+
+One operation per Modcron message: **send message**, **edit message**, **delete message**, **by** a webhook, a bot, or an interaction.
+
+| Send by | Needs | Where it goes |
+|---|---|---|
+| webhook | a Discord webhook service | the webhook's channel; *Thread*, *Name* and *Picture URL* optional |
+| bot | a Discord bot service, and a *Channel* ID (default `{{payload.channelId}}`) | any channel the bot may write in; *Reply to* a Discord message ID |
+| interaction | a Discord application service; `payload.token` of a Discord In message | follow-up to the "thinking" (the first follow-up takes its place); an empty *Discord message ID* when editing means that first answer; *Only visible to the person* |
+
+- **A Discord message** has *Text* (up to 2000 characters), *Embeds* (rows with title, description, link, colour, author, footer, pictures and fields, and/or *Embeds as JSON* in Discord's own shape; up to 10 and 6000 characters in all, each part within Discord's limits), and one file (*Attachment*, up to *Largest file (MiB)*, default 6, at most 100). Everything is checked against Discord's limits in words before anything is sent.
+- **Nobody is pinged by default.** *Allowed mentions* is `none`, `users and roles` or `everyone too`. With `none` the text still shows a mention but nobody is notified, which is the safe choice for text that came from outside.
+- **Result.** Discord's own message (with its `id`) goes to the **Result path** (default `payload.discord`, which keeps the rest of the payload); a delete writes `{deleted: true, id}`. Feed the id to a later edit or delete: *Discord message ID* defaults to `{{payload.discord.id}}`.
+- **Errors** go to the error output in Discord's words: `Discord answered 404: Unknown Channel (10003). The channel does not exist, or the bot cannot see it`, and for a refused form, where it went wrong: `Discord answered 400: Invalid Form Body (50035): embeds[0].title: Must be 256 or fewer in length.`
+- **A send is never repeated** once it may have reached Discord (sends, edits and answers are POSTs and PATCHes, and Discord has no way to tell a repeat). After a lost connection, a timeout or a 5xx, the error ends "the request may or may not have been carried out (not repeated, as it is not safe to repeat)". A **429** says Discord did nothing, so it is waited out as Discord asks and tried again.
+- **Rate limits are kept.** Discord says in each answer which bucket a call is in, how many calls are left and when it refills. The node keeps that for each webhook, channel or application, and waits (up to 60 s, said in the node log) before a call that would be refused. A wait longer than that is refused in words, nothing sent.
+- **Simulated** (the UI's preview), nothing is sent. The result shows what would be sent, never a token. The webhook or the bot token is still checked once when the node starts, which changes nothing.
+- **When the node starts** it checks the webhook or the bot token and writes who it is to the node log; a refused one raises the alarm.
+
+### Tests
+
+The tests run against the kit's `FakeService` standing in for Discord's HTTP API, and play Discord for Discord In with their own key pair. They cover sending by each way, embeds and files and their limits, edit and delete, Discord's error answers in words, 429 and the bucket headers (waits, and a wait too long), no resend after a lost connection, simulation, that no token or key appears in a log line, an error, an alarm or the preview, signatures (valid, tampered body, tampered or stale timestamp, another key, missing or malformed headers), PING, autocomplete, *Hear* and *Allowed servers*, and a key changed on the running service. The **limit test** runs, in a JVM with a 128 MB heap (`SmallHeap`, `SmallServer`): a burst of 1,000 sends and a file upload at the default largest size at once, and a burst of 1,000 signed interactions at Discord In. The result must be a result or a refusal in words, never an exit.
 
 ## Email
 

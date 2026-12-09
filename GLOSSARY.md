@@ -127,3 +127,35 @@ change; Mail In never uses them).
 **Thread** — The replies under one Slack message, named by that message's `ts`. A Modcron message's `threadTs` is the thread an event was said in, `ts` the event's own Slack message.
 
 **ts** — A Slack message's id in its channel: seconds, a dot and digits, such as `1765000000.000100`.
+
+## Discord
+
+**Allowed servers** — The servers a Discord In hears, by ID. Interactions from any other server (and from private
+chats) are answered "This is not available here." and counted in the node log. Empty hears every server the
+application is in. _Avoid_: guilds (Discord's own word, kept in `payload.guildId`), whitelist.
+
+**Application** — A Discord application made in the Developer Portal, held by a Discord application service
+(`discord-app`): its public key (a secret), optionally its ID, and the API server. Discord In and the Discord node's
+*interaction* way use it. _Avoid_: app (in texts; the field is `app`), bot (a bot is the application's bot user).
+
+**Bucket** — Discord's group of calls that share one rate limit. Each answer names it, says how many calls are left and
+when it refills; the Discord node keeps that for each webhook, channel or application and waits before a call that would
+be refused. _Avoid_: quota, rate.
+
+**Discord message** — A message in a Discord channel, as opposed to a Modcron message. Help texts say so in full.
+_Avoid_: a bare "message".
+
+**Interaction** — What Discord sends to the application's endpoint when a person uses a slash command, presses a button,
+chooses in a menu or fills in a form (and its PING and autocomplete requests). Each becomes one Modcron message from
+Discord In. _Avoid_: event, command (alone: a command is one kind).
+
+**Interaction token** — The credential in an interaction (`payload.token`) that answers it, valid for 15 minutes. It is
+a secret of the kit's client, blanked wherever an address is written, and never in an error, a log line or the preview.
+_Avoid_: webhook token (a different secret), bot token.
+
+**Thinking** — Discord In's first answer to a command or a form, within Discord's 3 seconds: Discord shows *the
+application is thinking* until the flow's follow-up replaces it. A button press or menu choice is acknowledged silently
+instead. _Avoid_: defer, acknowledge (alone).
+
+**Webhook** — A URL for one Discord channel, made in Channel settings, Integrations, held by a Discord webhook service
+(`discord-webhook`). The whole URL is the secret. _Avoid_: hook, integration.
