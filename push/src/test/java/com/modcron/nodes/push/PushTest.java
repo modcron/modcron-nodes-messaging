@@ -423,7 +423,7 @@ class PushTest {
     try (NodeHarness h = NodeHarness.of(Push.class).config(Map.of("service", "gotify", "gotify", "gf", "text", "t"))
         .service("gf", new GotifyServer(base, FakePush.GOTIFY_TOKEN)).start()) {
       h.send("{}");
-      assertThat(h.next("error", Duration.ofSeconds(60)).error().what()).contains("Could not reach Gotify").endsWith("nothing was sent");
+      assertThat(h.next("error", Duration.ofSeconds(60)).error().what()).contains("Could not reach Gotify").contains("nothing was sent");
     }
   }
 

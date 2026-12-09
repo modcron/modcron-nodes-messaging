@@ -401,8 +401,8 @@ public class Push implements ProcessNode<Push.Config> {
       return new NodeError(what + "; nothing was sent", f);
     }
     return switch (f.kind()) {
-      case REFUSED, UNREACHABLE, THROTTLED, TOO_LARGE, NOT_JSON, NOT_ON_SERVICE, SIGN_IN_REFUSED ->
-          new NodeError(what + "; nothing was sent", f);
+      case REFUSED, UNREACHABLE, THROTTLED, TOO_LARGE, NOT_JSON, NOT_ON_SERVICE, SIGN_IN_REFUSED, CERTIFICATE ->
+          new NodeError(what.contains("nothing was sent") ? what : what + "; nothing was sent", f);
       default -> new NodeError(what, f);
     };
   }
