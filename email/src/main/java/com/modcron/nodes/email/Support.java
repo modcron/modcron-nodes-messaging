@@ -22,6 +22,51 @@ import tools.jackson.databind.node.JsonNodeFactory;
 final class Support {
   private Support() {}
 
+  /**
+   * Why the mail libraries this plugin carries in its lib/ folder are not the ones it is using, in
+   * words; or null when they are. The server's class loader is asked first, so a copy of Jakarta
+   * Mail, Angus Mail or Jakarta Activation on the server's own class path would be used in place of
+   * the plugin's, of a version it was not built and tested with: refused in words, never used.
+   */
+  static final String OTHER_MAIL_LIBRARIES = otherMailLibraries(Support.class.getClassLoader());
+
+  static String otherMailLibraries(ClassLoader own) {
+    record Library(String name, Class<?> type) {}
+    List<Library> carried =
+        List.of(
+            new Library("Jakarta Mail", jakarta.mail.Session.class),
+            new Library("Angus Mail", org.eclipse.angus.mail.imap.IMAPStore.class),
+            new Library("Jakarta Activation", jakarta.activation.DataHandler.class));
+    List<String> other = new java.util.ArrayList<>();
+    for (Library l : carried) {
+      if (l.type().getClassLoader() != own) {
+        // the file's name only (it holds the version): never the server's folders
+        java.security.CodeSource from = l.type().getProtectionDomain().getCodeSource();
+        String file = null;
+        if (from != null && from.getLocation() != null) {
+          String path = from.getLocation().getPath();
+          file = path.substring(path.lastIndexOf('/', path.length() - 2) + 1);
+        }
+        other.add(l.name() + (file == null || file.isEmpty() ? "" : " (" + file + ")"));
+      }
+    }
+    if (other.isEmpty()) {
+      return null;
+    }
+    return "The Modcron server has its own copy of "
+        + String.join(", ", other)
+        + " on its class path, which would be used in place of the mail libraries this plugin"
+        + " carries: remove that copy from the server's class path, or do without the Email nodes;"
+        + " nothing was sent or read";
+  }
+
+  /** @throws NodeError in words if the plugin would not be using its own mail libraries */
+  static void ownMailLibraries() throws NodeError {
+    if (OTHER_MAIL_LIBRARIES != null) {
+      throw new NodeError(OTHER_MAIL_LIBRARIES);
+    }
+  }
+
   static final JsonNodeFactory F = JsonNodeFactory.instance;
 
   static final long MIB = 1024L * 1024;

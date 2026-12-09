@@ -152,4 +152,14 @@ class CatalogueTest {
     assertThat(new SendEmail().validate(s, null)).isEmpty();
     assertThat(SendEmail.largest(s)).isEqualTo(25L * 1024 * 1024);
   }
+
+  @Test
+  void theMailLibrariesInUseAreTheOnesBesideThePluginOrNamedInWords() {
+    // here the plugin's classes and the mail libraries come from the same class path
+    assertThat(Support.OTHER_MAIL_LIBRARIES).isNull();
+    // as a plugin whose class loader is not the one the libraries came from
+    assertThat(Support.otherMailLibraries(new ClassLoader(null) {}))
+        .startsWith("The Modcron server has its own copy of Jakarta Mail (jakarta.mail-api-2.1.5.jar), Angus Mail (angus-mail-2.0.5.jar)")
+        .endsWith("nothing was sent or read");
+  }
 }

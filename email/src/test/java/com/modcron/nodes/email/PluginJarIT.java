@@ -3,8 +3,6 @@ package com.modcron.nodes.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.icegreen.greenmail.util.GreenMail;
-import com.icegreen.greenmail.util.ServerSetup;
 import com.modcron.engine.Engine;
 import com.modcron.engine.configuration.Connection;
 import com.modcron.engine.configuration.Flow;
@@ -39,17 +37,19 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The built plugin jar, as a server gets it: the mail libraries and the kit relocated with their
- * service files, the text files naming their unrelocated classes left out, its licences in it; and
- * loaded from a plugin folder into an engine, where Send Email sends a mail with text, HTML and an
- * attachment that Mail In then reads, with the test's own unrelocated copy of the libraries on the
- * class path beside it. Then replaced, as an upgrade: the old version's class loader is collected.
+ * The built plugin jar, as a server gets it: the kit relocated into it, the mail libraries beside
+ * it in lib/ as their own unmodified jars, its licences in it; and loaded from a plugin folder into
+ * an engine, where Send Email sends a mail with text, HTML and an attachment that Mail In then
+ * reads, using the mail libraries from its lib/. Then replaced, as an upgrade: the old version's
+ * class loader is collected.
  *
- * <p>The plugin's classes are only in the jar the engine loads, never on this test's class path.
+ * <p>The plugin's classes are only in the jar the engine loads, and no mail library is on this
+ * test's class path: the test mail server runs in a JVM of its own ({@link MailServerProcess}).
  */
-class ShadedJarIT {
+class PluginJarIT {
   static final JsonMapper JSON = JsonMapper.builder().build();
-  static final String SHADED = "com/modcron/nodes/email/shaded/";
+  static final List<String> LIBRARIES =
+      List.of("angus-mail-2.0.5.jar", "jakarta.mail-api-2.1.5.jar", "angus-activation-2.0.3.jar", "jakarta.activation-api-2.1.4.jar");
   static final String NAME = "modcron-nodes-email.jar";
   static final String ADA = "ada@example.com";
   static final String PASSWORD = "Secret-Pw-4711";
@@ -57,25 +57,36 @@ class ShadedJarIT {
   static final Map<String, TriggerHost<Start.Config>> HOSTS = new ConcurrentHashMap<>();
   static final Map<String, LinkedBlockingQueue<Message>> GOT = new ConcurrentHashMap<>();
 
-  GreenMail gm;
+  Process server;
   int smtp = freePort();
   int imap = freePort();
 
   @BeforeEach
-  void server() {
-    gm =
-        new GreenMail(
-            new ServerSetup[] {
-              new ServerSetup(smtp, "127.0.0.1", ServerSetup.PROTOCOL_SMTP),
-              new ServerSetup(imap, "127.0.0.1", ServerSetup.PROTOCOL_IMAP)
-            });
-    gm.start();
-    gm.setUser(ADA, ADA, PASSWORD);
+  void server() throws Exception {
+    String bin = System.getProperty("java.home") + java.io.File.separator + "bin" + java.io.File.separator + "java";
+    server =
+        new ProcessBuilder(bin, "-cp", System.getProperty("test.classpath"), "com.modcron.nodes.email.MailServerProcess",
+                String.valueOf(smtp), String.valueOf(imap), ADA, PASSWORD)
+            .redirectErrorStream(true)
+            .start();
+    var out = new java.io.BufferedReader(new java.io.InputStreamReader(server.getInputStream(), StandardCharsets.UTF_8));
+    StringBuilder seen = new StringBuilder();
+    for (String line; (line = out.readLine()) != null; ) {
+      if (line.equals("ready")) {
+        Thread.ofVirtual().start(() -> out.lines().forEach(l -> {}));
+        return;
+      }
+      seen.append(line).append('\n');
+    }
+    throw new AssertionError("the test mail server did not start: " + seen);
   }
 
   @AfterEach
-  void close() {
-    gm.stop();
+  void close() throws Exception {
+    server.getOutputStream().close();
+    if (!server.waitFor(10, TimeUnit.SECONDS)) {
+      server.destroyForcibly();
+    }
   }
 
   static int freePort() {
@@ -93,29 +104,23 @@ class ShadedJarIT {
   }
 
   @Test
-  void theLibrariesAreRelocatedWithTheirServiceFiles() throws Exception {
+  void theMailLibrariesAreInLibUnmodifiedAndOnlyTheKitIsRelocated() throws Exception {
     try (JarFile j = new JarFile(jar().toFile())) {
       List<String> names = j.stream().map(ZipEntry::getName).toList();
       assertThat(names)
           .noneMatch(
-              n -> n.startsWith("org/eclipse/") || n.startsWith("jakarta/") || n.startsWith("com/modcron/kit/"));
-      assertThat(names)
-          .contains(
-              SHADED + "angus/mail/imap/IMAPStore.class",
-              SHADED + "angus/mail/smtp/SMTPTransport.class",
-              SHADED + "jakarta/mail/Session.class",
-              SHADED + "jakarta/activation/DataHandler.class",
-              "com/modcron/nodes/email/kit/PollingTrigger.class",
-              "com/modcron/nodes/email/MailIn.class");
+              n -> n.startsWith("org/eclipse/") || n.startsWith("jakarta/") || n.startsWith("com/modcron/kit/")
+                  || n.startsWith("com/modcron/nodes/email/shaded/"));
+      assertThat(names).contains("com/modcron/nodes/email/kit/PollingTrigger.class", "com/modcron/nodes/email/MailIn.class");
+      assertThat(names.stream().filter(n -> n.startsWith("lib/") && !n.endsWith("/")).toList())
+          .containsExactlyInAnyOrderElementsOf(LIBRARIES.stream().map(l -> "lib/" + l).toList());
+      // each exactly as published: the same bytes as the artifact Maven fetched
+      for (String l : LIBRARIES) {
+        Path published = published(l);
+        assertThat(published).as("%s on the test class path", l).isNotNull();
+        assertThat(j.getInputStream(j.getEntry("lib/" + l)).readAllBytes()).as(l).isEqualTo(Files.readAllBytes(published));
+      }
       assertThat(names).noneMatch(n -> n.endsWith("module-info.class") || n.startsWith("META-INF/versions/"));
-      // the stream provider Jakarta Mail looks up, under its relocated name
-      assertThat(text(j, "META-INF/services/com.modcron.nodes.email.shaded.jakarta.mail.util.StreamProvider").strip())
-          .isEqualTo("com.modcron.nodes.email.shaded.angus.mail.util.MailStreamProvider");
-      assertThat(names).noneMatch(n -> n.startsWith("META-INF/services/jakarta."));
-      // text files naming the libraries' classes unrelocated are left out
-      assertThat(names)
-          .doesNotContain("META-INF/mailcap", "META-INF/javamail.providers", "META-INF/javamail.default.providers",
-              "META-INF/jakarta.providers", "META-INF/jakarta.default.providers");
       assertThat(names)
           .contains(
               "META-INF/LICENSE", "META-INF/NOTICE", "META-INF/modcron/node-types",
@@ -127,6 +132,16 @@ class ShadedJarIT {
       assertThat(text(j, "META-INF/NOTICE")).contains("Eclipse Angus").contains("Luumo Factory Limited");
       assertThat(j.getManifest().getMainAttributes().getValue("Modcron-Plugin-Id")).isEqualTo("modcron-nodes-email");
     }
+  }
+
+  /** The jar Maven fetched, from the class path the test mail server runs on; null if not there. */
+  static Path published(String file) {
+    for (String e : System.getProperty("test.classpath").split(java.io.File.pathSeparator)) {
+      if (e.endsWith(java.io.File.separator + file)) {
+        return Path.of(e);
+      }
+    }
+    return null;
   }
 
   static String text(JarFile j, String name) throws Exception {
@@ -145,6 +160,13 @@ class ShadedJarIT {
     engine.start();
     try {
       assertThat(engine.plugins().list()).extracting(p -> p.name()).contains(NAME);
+      // no mail library on this class path: the plugin's are its own, from its lib/
+      assertThat(ClassLoader.getSystemClassLoader().getResource("jakarta/mail/Session.class")).isNull();
+      ClassLoader plugin = loader(engine);
+      for (String type : List.of("jakarta.mail.Session", "org.eclipse.angus.mail.imap.IMAPStore", "jakarta.activation.DataHandler")) {
+        assertThat(plugin.loadClass(type).getClassLoader()).as(type).isSameAs(plugin);
+      }
+      plugin = null;
       String settings =
           "{\"imapHost\":\"127.0.0.1\",\"imapSecurity\":\"none\",\"imapPort\":" + imap
               + ",\"smtpHost\":\"127.0.0.1\",\"smtpSecurity\":\"none\",\"smtpPort\":" + smtp

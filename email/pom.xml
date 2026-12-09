@@ -38,25 +38,31 @@
       <groupId>com.modcron</groupId>
       <artifactId>modcron-plugin-kit</artifactId>
     </dependency>
+    <!-- The mail libraries (EPL-2.0, and BSD-3-Clause for Activation) are not shaded: each is copied unmodified into
+         the plugin jar's lib/ folder (see the dependency plugin below), where a user can replace it. -->
     <dependency>
       <groupId>org.eclipse.angus</groupId>
       <artifactId>angus-mail</artifactId>
       <version>${angus-mail.version}</version>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>jakarta.mail</groupId>
       <artifactId>jakarta.mail-api</artifactId>
       <version>${jakarta-mail-api.version}</version>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.eclipse.angus</groupId>
       <artifactId>angus-activation</artifactId>
       <version>${angus-activation.version}</version>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>jakarta.activation</groupId>
       <artifactId>jakarta.activation-api</artifactId>
       <version>${jakarta-activation-api.version}</version>
+      <scope>provided</scope>
     </dependency>
 
     <dependency>
@@ -120,7 +126,56 @@
         <artifactId>maven-surefire-plugin</artifactId>
       </plugin>
       <plugin>
-        <!-- ShadedJarIT: the built jar, loaded from a plugin folder into an engine -->
+        <!-- The test mail server of the jar tests runs in a JVM of its own, on this class path -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <version>3.8.1</version>
+        <executions>
+          <execution>
+            <id>test-classpath</id>
+            <phase>pre-integration-test</phase>
+            <goals><goal>build-classpath</goal></goals>
+            <configuration>
+              <includeScope>test</includeScope>
+              <outputProperty>test.classpath</outputProperty>
+            </configuration>
+          </execution>
+          <execution>
+            <id>mail-into-lib</id>
+            <phase>prepare-package</phase>
+            <goals><goal>copy</goal></goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/lib</outputDirectory>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.eclipse.angus</groupId>
+                  <artifactId>angus-mail</artifactId>
+                  <version>${angus-mail.version}</version>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>jakarta.mail</groupId>
+                  <artifactId>jakarta.mail-api</artifactId>
+                  <version>${jakarta-mail-api.version}</version>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>org.eclipse.angus</groupId>
+                  <artifactId>angus-activation</artifactId>
+                  <version>${angus-activation.version}</version>
+                </artifactItem>
+                <artifactItem>
+                  <groupId>jakarta.activation</groupId>
+                  <artifactId>jakarta.activation-api</artifactId>
+                  <version>${jakarta-activation-api.version}</version>
+                </artifactItem>
+              </artifactItems>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- The built jar, loaded from a plugin folder into an engine. PluginJarIT: with no other copy of the mail
+             libraries on the class path, as on a server. OtherMailLibrariesIT: with one, which the plugin names in
+             words and does not use. -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
         <version>3.6.1</version>
@@ -130,11 +185,30 @@
           <classesDirectory>${project.build.directory}/no-plugin-classes</classesDirectory>
           <systemPropertyVariables>
             <plugin.jar>${project.build.directory}/${project.build.finalName}.jar</plugin.jar>
+            <test.classpath>${project.build.testOutputDirectory}${path.separator}${test.classpath}</test.classpath>
           </systemPropertyVariables>
         </configuration>
         <executions>
           <execution>
+            <id>alone</id>
             <goals><goal>integration-test</goal><goal>verify</goal></goals>
+            <configuration>
+              <includes><include>**/PluginJarIT.java</include></includes>
+              <classpathDependencyExcludes>
+                <classpathDependencyExclude>org.eclipse.angus:angus-mail</classpathDependencyExclude>
+                <classpathDependencyExclude>jakarta.mail:jakarta.mail-api</classpathDependencyExclude>
+                <classpathDependencyExclude>org.eclipse.angus:angus-activation</classpathDependencyExclude>
+                <classpathDependencyExclude>jakarta.activation:jakarta.activation-api</classpathDependencyExclude>
+                <classpathDependencyExclude>com.icegreen:greenmail</classpathDependencyExclude>
+              </classpathDependencyExcludes>
+            </configuration>
+          </execution>
+          <execution>
+            <id>beside-another-copy</id>
+            <goals><goal>integration-test</goal><goal>verify</goal></goals>
+            <configuration>
+              <includes><include>**/OtherMailLibrariesIT.java</include></includes>
+            </configuration>
           </execution>
         </executions>
       </plugin>
@@ -156,9 +230,9 @@
         </configuration>
       </plugin>
       <plugin>
-        <!-- The kit and the mail libraries go into this jar, moved under this plugin's own package, so a server
-             or another plugin with its own copy never meets ours. Shade also rewrites the class names the
-             libraries keep as text and their service files; ShadedJarIT checks the built jar. -->
+        <!-- The kit goes into this jar, moved under this plugin's own package, so a server or another plugin with
+             its own copy never meets ours. The mail libraries go beside it in lib/, unmodified; PluginJarIT checks
+             the built jar. -->
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
         <executions>
@@ -170,33 +244,12 @@
               <artifactSet>
                 <includes>
                   <include>com.modcron:modcron-plugin-kit</include>
-                  <include>org.eclipse.angus:angus-mail</include>
-                  <include>jakarta.mail:jakarta.mail-api</include>
-                  <include>org.eclipse.angus:angus-activation</include>
-                  <include>jakarta.activation:jakarta.activation-api</include>
                 </includes>
               </artifactSet>
-              <transformers>
-                <!-- rewrites META-INF/services entries (the mail providers, the stream and mailcap providers) to the
-                     relocated names -->
-                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-              </transformers>
               <relocations>
                 <relocation>
                   <pattern>com.modcron.kit</pattern>
                   <shadedPattern>com.modcron.nodes.email.kit</shadedPattern>
-                </relocation>
-                <relocation>
-                  <pattern>org.eclipse.angus</pattern>
-                  <shadedPattern>com.modcron.nodes.email.shaded.angus</shadedPattern>
-                </relocation>
-                <relocation>
-                  <pattern>jakarta.mail</pattern>
-                  <shadedPattern>com.modcron.nodes.email.shaded.jakarta.mail</shadedPattern>
-                </relocation>
-                <relocation>
-                  <pattern>jakarta.activation</pattern>
-                  <shadedPattern>com.modcron.nodes.email.shaded.jakarta.activation</shadedPattern>
                 </relocation>
               </relocations>
               <filters>
@@ -220,66 +273,6 @@
                     <exclude>META-INF/maven/**</exclude>
                     <exclude>META-INF/native-image/**</exclude>
                     <exclude>META-INF/jakarta.mailcap.default</exclude>
-                  </excludes>
-                </filter>
-                <filter>
-                  <artifact>org.eclipse.angus:angus-activation</artifact>
-                  <excludes>
-                    <!-- its licence text and notice are in META-INF/LICENSES/ under names of their own; this
-                         plugin's own LICENSE and NOTICE stay -->
-                    <exclude>META-INF/LICENSE</exclude><exclude>META-INF/NOTICE</exclude>
-                    <exclude>META-INF/LICENSE.md</exclude><exclude>META-INF/NOTICE.md</exclude>
-                    <exclude>META-INF/MANIFEST.MF</exclude>
-                    <exclude>META-INF/maven/**</exclude>
-                    <exclude>META-INF/native-image/**</exclude>
-                    <exclude>META-INF/jakarta.mailcap.default</exclude>
-                  </excludes>
-                </filter>
-                <filter>
-                  <artifact>jakarta.mail:jakarta.mail-api</artifact>
-                  <excludes>
-                    <!-- its licence text and notice are in META-INF/LICENSES/ under names of their own; this
-                         plugin's own LICENSE and NOTICE stay -->
-                    <exclude>META-INF/LICENSE</exclude><exclude>META-INF/NOTICE</exclude>
-                    <exclude>META-INF/LICENSE.md</exclude><exclude>META-INF/NOTICE.md</exclude>
-                    <exclude>META-INF/MANIFEST.MF</exclude>
-                    <exclude>META-INF/maven/**</exclude>
-                    <exclude>META-INF/native-image/**</exclude>
-                    <exclude>META-INF/jakarta.mailcap.default</exclude>
-                  </excludes>
-                </filter>
-                <filter>
-                  <artifact>jakarta.activation:jakarta.activation-api</artifact>
-                  <excludes>
-                    <!-- its licence text and notice are in META-INF/LICENSES/ under names of their own; this
-                         plugin's own LICENSE and NOTICE stay -->
-                    <exclude>META-INF/LICENSE</exclude><exclude>META-INF/NOTICE</exclude>
-                    <exclude>META-INF/LICENSE.md</exclude><exclude>META-INF/NOTICE.md</exclude>
-                    <exclude>META-INF/MANIFEST.MF</exclude>
-                    <exclude>META-INF/maven/**</exclude>
-                    <exclude>META-INF/native-image/**</exclude>
-                    <exclude>META-INF/jakarta.mailcap.default</exclude>
-                  </excludes>
-                </filter>
-                <filter>
-                  <artifact>org.eclipse.angus:angus-mail</artifact>
-                  <excludes>
-                    <!-- Text files that name the library's classes unrelocated: the plugin makes its store and
-                         transport itself and reads and writes parts without content handlers, so nothing looks
-                         these up. Left in, they would name classes that are not there. -->
-                    <exclude>META-INF/javamail.*</exclude>
-                    <exclude>META-INF/jakarta.providers</exclude>
-                    <exclude>META-INF/jakarta.default.providers</exclude>
-                    <exclude>META-INF/mailcap</exclude>
-                    <exclude>META-INF/jakarta.mailcap</exclude>
-                    <exclude>META-INF/gfprobe-provider.xml</exclude>
-                    <exclude>META-INF/hk2-locator/**</exclude>
-                    <exclude>META-INF/native-image/**</exclude>
-                    <exclude>META-INF/LICENSE.md</exclude><exclude>META-INF/NOTICE.md</exclude>
-                    <exclude>META-INF/MANIFEST.MF</exclude>
-                    <exclude>META-INF/maven/**</exclude>
-                    <!-- the java.util.logging mail handler: unused -->
-                    <exclude>org/eclipse/angus/mail/util/logging/**</exclude>
                   </excludes>
                 </filter>
               </filters>

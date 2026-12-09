@@ -202,6 +202,9 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
     List<Problem> problems = new ArrayList<>();
+    if (Support.OTHER_MAIL_LIBRARIES != null) {
+      problems.add(Problem.error("account", Support.OTHER_MAIL_LIBRARIES));
+    }
     if (Support.blank(c.to()) && Support.blank(c.cc()) && Support.blank(c.bcc())) {
       problems.add(Problem.error("to", "Give at least one recipient in To, Cc or Bcc."));
     }

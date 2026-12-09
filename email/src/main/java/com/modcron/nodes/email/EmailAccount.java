@@ -133,6 +133,7 @@ public record EmailAccount(
    * @throws NodeError in words if there is none, or it is not of this type
    */
   static EmailAccount of(NodeHost<?> host, String name) throws NodeError {
+    Support.ownMailLibraries();
     if (name == null || name.isBlank()) {
       throw new NodeError("Choose an Email account service");
     }

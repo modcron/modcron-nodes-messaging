@@ -197,6 +197,9 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
     List<Problem> problems = new ArrayList<>();
+    if (Support.OTHER_MAIL_LIBRARIES != null) {
+      problems.add(Problem.error("account", Support.OTHER_MAIL_LIBRARIES));
+    }
     if (Support.blank(c.folder())) {
       problems.add(Problem.error("folder", "Give the folder to read, such as INBOX."));
     }

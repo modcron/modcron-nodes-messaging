@@ -3,10 +3,13 @@ Copyright 2026 Luumo Factory Limited
 
 This product is a plugin for Modcron and is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Bundled in the plugin jar, shaded in and relocated under com.modcron.nodes.email, so a server or another plugin
-with its own copy never meets it. Each is under its own licence; the texts and the projects' own notices are in
-this module's LICENSES/ folder and in the jar's META-INF/LICENSES/. The source code of each is at the address
-given.
+Contains Angus Mail and Jakarta Mail (EPL-2.0).
+
+Carried in the plugin jar. The plugin kit is shaded in and relocated under com.modcron.nodes.email. The mail
+libraries are not changed in any way: each is in the jar's lib/ folder as the project published it, where it may
+be replaced by another version of the same library. Each is under its own licence; the texts and the projects' own
+notices are in this module's LICENSES/ folder and in the jar's META-INF/LICENSES/. The source code of each is at
+the address given.
 
   Modcron plugin kit 0.1.0 (com.modcron:modcron-plugin-kit)
     Copyright 2026 Luumo Factory Limited. Apache License 2.0, the same licence as this plugin (see LICENSE).
@@ -14,27 +17,27 @@ given.
 
   Eclipse Angus - Mail 2.0.5 (org.eclipse.angus:angus-mail)
     Copyright (c) Eclipse Foundation, Oracle and/or its affiliates, and the project's contributors.
-    Eclipse Public License 2.0, or GNU General Public License version 2 with the Classpath Exception.
-    The IMAP and SMTP client. Relocated to com.modcron.nodes.email.shaded.angus.
+    Eclipse Public License 2.0, or GNU General Public License version 2 with the Classpath Exception; taken
+    under the Eclipse Public License 2.0. The IMAP and SMTP client. Unmodified, as lib/angus-mail-2.0.5.jar.
     See LICENSES/angus-mail-EPL-2.0-or-GPL-2.0-with-classpath-exception.md and LICENSES/angus-mail-NOTICE.md.
     https://github.com/eclipse-ee4j/angus-mail
 
   Jakarta Mail API 2.1.5 (jakarta.mail:jakarta.mail-api)
     Copyright (c) Eclipse Foundation, Oracle and/or its affiliates, and the project's contributors.
-    Eclipse Public License 2.0, or GNU General Public License version 2 with the Classpath Exception.
-    Relocated to com.modcron.nodes.email.shaded.jakarta.mail.
+    Eclipse Public License 2.0, or GNU General Public License version 2 with the Classpath Exception; taken
+    under the Eclipse Public License 2.0. Unmodified, as lib/jakarta.mail-api-2.1.5.jar.
     See LICENSES/jakarta-mail-api-EPL-2.0-or-GPL-2.0-with-classpath-exception.md and LICENSES/jakarta-mail-api-NOTICE.md.
     https://github.com/jakartaee/mail-api
 
   Eclipse Angus - Activation 2.0.3 (org.eclipse.angus:angus-activation)
     Copyright (c) 2018 Oracle and/or its affiliates. BSD-3-Clause (Eclipse Distribution License 1.0).
-    Relocated to com.modcron.nodes.email.shaded.angus.activation.
+    Unmodified, as lib/angus-activation-2.0.3.jar.
     See LICENSES/angus-activation-BSD-3-Clause.md and LICENSES/angus-activation-NOTICE.md.
     https://github.com/eclipse-ee4j/angus-activation
 
   Jakarta Activation API 2.1.4 (jakarta.activation:jakarta.activation-api)
     Copyright (c) 2018 Oracle and/or its affiliates. BSD-3-Clause (Eclipse Distribution License 1.0).
-    Relocated to com.modcron.nodes.email.shaded.jakarta.activation.
+    Unmodified, as lib/jakarta.activation-api-2.1.4.jar.
     See LICENSES/jakarta-activation-api-BSD-3-Clause.md and LICENSES/jakarta-activation-api-NOTICE.md.
     https://github.com/jakartaee/jaf-api
 
