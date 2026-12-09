@@ -223,6 +223,10 @@ class PushTest {
     // Gotify takes none: the draft check says so, and a run is refused in words too
     assertThat(new Push().validate(com.modcron.node.Configs.build(Push.Config.class, Map.of("service", "gotify", "gotify", "gf", "text", "t", "attachment", "r.bin")), null))
         .anyMatch(x -> x.field().equals("attachment") && x.message().equals("Gotify takes no attachment."));
+    try (NodeHarness h = p.push("ntfy", Map.of("attachment", "r.bin", "text", "{{payload.t}}")).start()) {
+      h.send(h.message("{\"t\":\"" + "ü".repeat(1100) + "\"}").withAttachment("r.bin", "text/plain", "x".getBytes()));
+      assertThat(h.nextError().error().what()).contains("text is 2200 bytes").contains("at most 2048").endsWith("nothing was sent");
+    }
     try (NodeHarness h = p.push("gotify", Map.of("attachment", "{{payload.name}}")).start()) {
       h.send(h.message("{\"name\":\"r.bin\"}").withAttachment("r.bin", "text/plain", "x".getBytes()));
       assertThat(h.nextError().error().what()).startsWith("Gotify takes no attachment").endsWith("nothing was sent");

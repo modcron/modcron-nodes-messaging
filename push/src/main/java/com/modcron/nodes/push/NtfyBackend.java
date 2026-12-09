@@ -19,6 +19,9 @@ import tools.jackson.databind.node.ObjectNode;
  * not plain ASCII are sent as RFC 2047 words, which ntfy reads.
  */
 final class NtfyBackend implements Backend {
+  /** The most text (bytes) sent in the Message header beside a file: a proxy's header limit is often 8 KB. */
+  static final int MOST_TEXT_WITH_FILE = 2048;
+
   private final NtfyServer n;
   private final String service;
 
@@ -133,6 +136,11 @@ final class NtfyBackend implements Backend {
       String type = a.contentType() == null || a.contentType().isBlank() ? "application/octet-stream" : a.contentType();
       h.put("Filename", a.name());
       r.header("Filename", word(a.name()));
+      if (note.text().getBytes(StandardCharsets.UTF_8).length > MOST_TEXT_WITH_FILE) {
+        throw new NodeError("With an attachment ntfy gets the text in a header field, which proxies refuse when long: the text is "
+            + note.text().getBytes(StandardCharsets.UTF_8).length + " bytes, and at most " + MOST_TEXT_WITH_FILE
+            + " are taken with a file; shorten it, or push it without the attachment; nothing was sent");
+      }
       h.put("Message", note.text());
       r.header("Message", word(note.text()));
       r.body(a::openStream, size, type.replaceAll("[\\r\\n]", ""));

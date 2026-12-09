@@ -47,7 +47,8 @@ import tools.jackson.databind.node.ObjectNode;
             + " before sending it again, and the flow decides. A 429 (too many requests) is waited out as"
             + " the service asks and tried again, as nothing was sent. What a service refuses goes to the"
             + " error output in its own words. When simulated nothing is sent: the result shows the request"
-            + " as it would be sent, with every token hidden."
+            + " as it would be sent, with every token hidden. The service has two minutes to answer"
+            + " (the time limit is not a field): after that the push is said to be maybe sent."
             + Help.NOT_TRIED)
 public class Push implements ProcessNode<Push.Config> {
 
@@ -162,7 +163,8 @@ public class Push implements ProcessNode<Push.Config> {
               templates = true,
               help =
                   "Optional. The name of one of the Modcron message's attachments to push along: an image for"
-                      + " Pushover (up to 5 MiB), any file for ntfy. Gotify takes none and refuses in words."
+                      + " Pushover (up to 5 MiB), any file for ntfy (its text then goes in a header field: at most 2048"
+                      + " bytes, refused in words when longer). Gotify takes none and refuses in words."
                       + " A name the Modcron message does not have is refused in words. May use {{path}}.")
           String attachment,
       @Field(
