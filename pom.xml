@@ -21,6 +21,7 @@
   <!-- One module per plugin. Each builds alone: mvn -pl <module> -am verify -->
   <modules>
     <module>telegram</module>
+    <module>email</module>
   </modules>
 
   <properties>

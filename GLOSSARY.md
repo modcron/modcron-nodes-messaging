@@ -58,3 +58,46 @@ message" in full. _Avoid_: post (except a channel post), a bare "message".
 **Update** — One thing Telegram tells a bot, numbered in order (`update_id`): a Telegram message, an edited one, a
 channel post or a button press. Telegram In sends one Modcron message per update. Its kind is Telegram's name for it
 (`message`, `edited_message`, `channel_post`, `callback_query`). _Avoid_: event, notification.
+
+## Email
+
+**Account** — An Email account service (`email-account`): its IMAP server (for Mail In), its SMTP server (for Send
+Email), each with its security (TLS, STARTTLS or none) and port, one user and password, and a From address. Nodes name
+the account and hold no password. _Avoid_: mailbox (for the account), profile, login.
+
+**After emitting** — What Mail In does with a mail once it was emitted: mark read, move (to another folder) or leave.
+It is done only for mail that was emitted whole, and only after the saved place saying so was written; a mail emitted
+with its header only is left as it is. _Avoid_: archive, acknowledge, consume.
+
+**Email** — One mail: in a folder (Mail In emits one Modcron message per email) or sent (Send Email sends one per
+Modcron message). Help texts say "email" or "mail", never a bare "message". _Avoid_: message (alone), letter, post.
+
+**Folder** — A folder of an account on its IMAP server, named as the server names it (INBOX, INBOX.Orders). IMAP's own
+word is mailbox. _Avoid_: mailbox, label (Gmail's word), directory.
+
+**Header only** — A mail Mail In emits without its body: larger than Largest email, or than this server's working
+memory can read. `notFetched` says why in words; it is left as it is. _Avoid_: skipped, truncated.
+
+**IDLE** — The IMAP command with which the server tells a waiting client of new mail at once. Mail In uses it where the
+server offers it, renewing it every 5 minutes; else it looks every Check every seconds. _Avoid_: push, subscribe.
+
+**Largest email** — The largest email a node reads whole (Mail In) or sends (Send Email), as written on the wire,
+attachments included: 1 to 128 MiB, 25 by default. Past it a mail is read header only, or not sent, in words.
+_Avoid_: max size, limit (alone).
+
+**Renumbered folder** — A folder whose UIDVALIDITY changed: the server numbered its mail anew, so the UIDs saved mean
+other mail now. Mail In then reads again, by the time each was received, the mail newer than the last one it emitted.
+_Avoid_: reset, reindexed.
+
+**Saved place (Mail In)** — The folder's UIDVALIDITY and the highest UID read, with the UIDs emitted whose after
+emitting step is not done yet, saved after each page. Mail with a higher UID is new. _Avoid_: cursor, offset,
+checkpoint.
+
+**Send (email)** — Handing one email to the SMTP server. It is made once: from the moment its sender was named to the
+server it is never repeated; a lost answer is an error saying it "may or may not have been sent". Recipients the server
+refuses are named (rejected) while the others get the mail (accepted). _Avoid_: deliver (that is the server's part),
+retry.
+
+**UID, UIDVALIDITY** — IMAP's number of a mail in its folder, rising with each new mail, and the number that says which
+numbering the UIDs belong to. Mail In names mail by these alone. _Avoid_: id, message number (IMAP's sequence numbers
+change; Mail In never uses them).

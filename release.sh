@@ -91,15 +91,17 @@ COMMIT="$(git rev-parse HEAD)"
 
 # ---- the Node API this plugin compiles against must be fetchable: today only a machine that has
 # built the Node API (mvn install) has it, so say so plainly instead of Maven's "artifact not found".
-NODE_API_WANTED="$(sed -n 's:.*<modcron.node-api.version>\(.*\)</modcron.node-api.version>.*:\1:p' pom.xml | head -1)"
+# a plugin's own pom may name a Node API of its own; else the parent's
+NODE_API_WANTED="$(sed -n 's:.*<modcron.node-api.version>\(.*\)</modcron.node-api.version>.*:\1:p' "$MODULE/pom.xml" | head -1)"
+[ -n "$NODE_API_WANTED" ] || NODE_API_WANTED="$(sed -n 's:.*<modcron.node-api.version>\(.*\)</modcron.node-api.version>.*:\1:p' pom.xml | head -1)"
 # older poms named it <modcron.version>
 [ -n "$NODE_API_WANTED" ] || NODE_API_WANTED="$(sed -n 's:.*<modcron.version>\(.*\)</modcron.version>.*:\1:p' pom.xml | head -1)"
-[ -n "$NODE_API_WANTED" ] || fail "pom.xml has no <modcron.node-api.version> property naming the Node API version."
+[ -n "$NODE_API_WANTED" ] || fail "Neither $MODULE/pom.xml nor pom.xml has a <modcron.node-api.version> property naming the Node API version."
 if ! mvn -B -q dependency:get -Dtransitive=false ${NODE_API_REPO:+-DremoteRepositories="$NODE_API_REPO"} \
     -Dartifact="com.modcron:modcron-node-api:$NODE_API_WANTED" >/dev/null 2>&1; then
   fail "The Node API $NODE_API_WANTED (com.modcron:modcron-node-api) cannot be resolved. Install it from the
 Releases page of https://github.com/modcron/modcron-node-api (its README says how), or set NODE_API_REPO to a
-Maven repository that has it, or set <modcron.node-api.version> in pom.xml to a Node API version you have installed."
+Maven repository that has it, or set <modcron.node-api.version> in $MODULE/pom.xml or pom.xml to a Node API version you have installed."
 fi
 
 # ---- build (with the tests), this plugin alone
