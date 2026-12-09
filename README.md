@@ -12,7 +12,7 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 
 ## How these plugins are built
 
-- **On the plugin kit.** Every plugin uses the kit's pollers (`PollingTrigger`) and test helpers; every plugin that calls a web service uses [modcron-plugin-kit](https://github.com/modcron/modcron-plugin-kit) (Apache-2.0) for its HTTP calls (`KitHttp`), its pollers (`PollingTrigger`) and its tests (`FakeService`, `PollerMatrix`, `SmallServer`). The kit is **shaded into each plugin's jar and relocated** under that plugin's package (`com.modcron.nodes.telegram.kit`), so two plugins built on different kit versions never share its classes. The Telegram plugin bundles no other library. The Email plugin contains Angus Mail and Jakarta Mail (EPL-2.0) and Jakarta Activation (BSD-3-Clause), each as its own unmodified jar in the plugin jar's `lib/`, not relocated (see its NOTICE). The Node API and Jackson come from the server.
+- **On the plugin kit.** Every plugin uses the kit's pollers (`PollingTrigger`) and test helpers; every plugin that calls a web service uses [modcron-plugin-kit](https://github.com/modcron/modcron-plugin-kit) (Apache-2.0) for its HTTP calls (`KitHttp`), its pollers (`PollingTrigger`) and its tests (`FakeService`, `PollerMatrix`, `SmallServer`). The kit is **shaded into each plugin's jar and relocated** under that plugin's package (`com.modcron.nodes.telegram.kit`), so two plugins built on different kit versions never share its classes. The Telegram plugin bundles no other library. The Email plugin contains Angus Mail and Jakarta Mail (EPL-2.0 or GPL-2.0 with Classpath Exception) and Jakarta Activation (BSD-3-Clause), each as its own unmodified jar in the plugin jar's `lib/`, not relocated (see its NOTICE). The Node API and Jackson come from the server.
 - **One jar per plugin.** `mvn -pl telegram -am verify` builds and tests one plugin alone and writes `telegram/target/modcron-nodes-telegram-<version>.jar`. Its manifest carries the plugin descriptor (`Modcron-Plugin-Id`, `-Name`, `-Version`, `-Repository: modcron/modcron-nodes-messaging`). The Node API version it was built for is recorded by the Node API's annotation processor.
 - **Needs Node API 0.5 or newer** (`host.httpClient(TlsTrust)`, `host.simulating()`, `MULTISELECT`): it loads on Modcron servers whose Node API is 0.5 or later, and a server with 0.4 (such as 0.3.0-rc1) refuses it. The jar records the Node API it was built for in `META-INF/modcron/node-api-version`, which every server since Node API 0.4 reads first, so the manifest carries no `Modcron-Node-API-Version`.
 
@@ -102,7 +102,7 @@ The tests run against the kit's `FakeService` standing in for the Bot API. They 
 Two node types and a service, in the palette category **Email**. OAuth sign-in (Gmail, Outlook) is not here: those
 accounts have plugins of their own; an app password works here.
 
-Contains Angus Mail and Jakarta Mail (EPL-2.0). They travel as their own unmodified jars in the plugin's `lib/`, so
+Contains Angus Mail and Jakarta Mail (EPL-2.0 or GPL-2.0 with Classpath Exception). They travel as their own unmodified jars in the plugin's `lib/`, so
 the plugin needs a Modcron server that loads the jars in a plugin's `lib/`. A server that has its own copy of Jakarta
 Mail, Angus Mail or Jakarta Activation on its class path would use that copy in place of the plugin's: there the
 Email nodes are refused at deploy, in words naming the copy.
@@ -218,7 +218,7 @@ libraries on its class path gets the Email nodes refused at deploy, in words nam
 
 Apache License 2.0, see [LICENSE](LICENSE) and each plugin's NOTICE. Copyright 2026 Luumo Factory Limited.
 
-The Email plugin contains Angus Mail and Jakarta Mail (EPL-2.0). It carries Eclipse Angus Mail and Jakarta Mail
+The Email plugin contains Angus Mail and Jakarta Mail (EPL-2.0 or GPL-2.0 with Classpath Exception). It carries Eclipse Angus Mail and Jakarta Mail
 (EPL-2.0) and Jakarta Activation (BSD-3-Clause), each as its own unmodified jar under `lib/` in the plugin jar, which
 you may replace with another version of the same library; their licences and notices are in
 [email/LICENSES](email/LICENSES) and [email/NOTICE](email/NOTICE). Its own code is under the Apache License 2.0.

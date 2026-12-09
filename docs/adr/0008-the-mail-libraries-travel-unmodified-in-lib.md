@@ -8,7 +8,7 @@ no longer put another version in their place.
 **Decision:** Angus Mail, Jakarta Mail, Angus Activation and Jakarta Activation go into the plugin jar's `lib/` as the
 projects published them, byte for byte, and the server loads them for the plugin's class loader. Only the kit is
 shaded and relocated. The README, the NOTICE and the catalogue entry say "Contains Angus Mail and Jakarta Mail
-(EPL-2.0)". The server's class loader is asked first, so a copy of these libraries on the server's own class path
+(EPL-2.0 or GPL-2.0 with Classpath Exception)". The server's class loader is asked first, so a copy of these libraries on the server's own class path
 would be used in place of the plugin's, of a version it was not built and tested with: the Email nodes check which
 copy they are using and are refused at deploy, in words naming the other copy, if it is not their own. Rejected:
 relocating (rewrites the libraries); writing our own IMAP and SMTP client (years of mail servers' quirks); Commons Net

@@ -3,7 +3,7 @@ Copyright 2026 Luumo Factory Limited
 
 This product is a plugin for Modcron and is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-Contains Angus Mail and Jakarta Mail (EPL-2.0).
+Contains Angus Mail and Jakarta Mail (EPL-2.0 or GPL-2.0 with Classpath Exception).
 
 Carried in the plugin jar. The plugin kit is shaded in and relocated under com.modcron.nodes.email. The mail
 libraries are not changed in any way: each is in the jar's lib/ folder as the project published it, where it may
