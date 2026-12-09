@@ -25,6 +25,7 @@
     <module>slack</module>
     <module>discord</module>
     <module>sendgrid</module>
+    <module>twilio</module>
   </modules>
 
   <properties>
