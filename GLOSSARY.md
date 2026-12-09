@@ -101,3 +101,29 @@ retry.
 **UID, UIDVALIDITY** — IMAP's number of a mail in its folder, rising with each new mail, and the number that says which
 numbering the UIDs belong to. Mail In names mail by these alone. _Avoid_: id, message number (IMAP's sequence numbers
 change; Mail In never uses them).
+
+## Slack
+
+**Allowed channels (Slack In)** — The channels a Slack In hears, by Slack ID. Events from any other channel are dropped and counted in the node log. Empty hears every channel the bot is in.
+
+**Bot (Slack)** — A Slack app installed in a workspace, held by a Slack bot service (`slack-bot`): its bot token, its signing secret and its Web API server. Nodes name the service and hold no secret. _Avoid_: account, workspace (for the service).
+
+**Bot token** — The secret (`xoxb-…`) Slack Send and the token check act with. Never in an error, a log line, an alarm or a payload. _Avoid_: API key, password.
+
+**Channel** — Where something is said in Slack: a public or private channel, a group conversation or a conversation with one person, named by its Slack ID (`C…`, `G…`, `D…`). A person's ID (`U…`) as the channel of a post writes to them in the bot's own conversation. _Avoid_: room, chat.
+
+**Event** — One thing Slack tells the app through the Events API, with an event id unique to it: a Slack message (`message`) or a mention of the bot (`app_mention`). Slack In sends one Modcron message per event. _Avoid_: update, notification.
+
+**Operation (Slack Send)** — The one thing Slack Send does per Modcron message: post message or upload file. _Avoid_: action, command.
+
+**Repeat** — An event Slack sends again because it had no answer in time. Slack In recognises it by its event id and answers 200 without sending it again.
+
+**Request URL** — The address Slack calls with events: the HTTP listener for flows plus the node's path. It must be reachable from the internet.
+
+**Signing secret** — The secret Slack signs every request with. Slack In reads a request only if its signature (and a timestamp within five minutes) is right. _Avoid_: verification token (Slack's older, unsigned way, not used).
+
+**Slack message** — A message posted in a Slack channel, identified in its channel by its `ts`. Help texts say "Slack message" in full. _Avoid_: a bare "message", post (for the Slack message itself).
+
+**Thread** — The replies under one Slack message, named by that message's `ts`. A Modcron message's `threadTs` is the thread an event was said in, `ts` the event's own Slack message.
+
+**ts** — A Slack message's id in its channel: seconds, a dot and digits, such as `1765000000.000100`.

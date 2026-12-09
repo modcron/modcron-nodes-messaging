@@ -6,8 +6,9 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 |---|---|---|---|---|
 | Telegram | `telegram` | `modcron-nodes-telegram` | `telegram-in`, `telegram` | `telegram-bot` |
 | Email | `email` | `modcron-nodes-email` | `email-in`, `email-send` | `email-account` |
+| Slack | `slack` | `modcron-nodes-slack` | `slack-in`, `slack-send` | `slack-bot` |
 
-**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. Try them with accounts of your own and tell us what you find.
+**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. Try them with accounts of your own and tell us what you find.
 
 ## How these plugins are built
 
@@ -23,6 +24,7 @@ Needs Java 26 or newer and Maven. It compiles against the [Modcron Node API](htt
 mvn verify                      # every plugin, with its tests
 mvn -pl telegram -am verify     # one plugin
 mvn -pl email -am verify        # the Email plugin (its tests start a local test mail server)
+mvn -pl slack -am verify        # the Slack plugin (its tests run against a stand-in for Slack's Web API)
 ```
 
 `release.sh <folder>` makes a GitHub release of one plugin, tagged `<plugin id>/v<version>` (such as `modcron-nodes-telegram/v0.1.0`), with its jar and its `.sha256` attached. Each plugin has its own version and its own releases; the parent pom is never released.
@@ -210,3 +212,69 @@ through it, and checks its old class loader is collected after an upgrade.
 Apache License 2.0, see [LICENSE](LICENSE) and each plugin's NOTICE. Copyright 2026 Luumo Factory Limited. The
 Email plugin's jar bundles libraries under their own licences (EPL 2.0 or GPL 2.0 with the Classpath Exception, and
 BSD-3-Clause): see [email/NOTICE](email/NOTICE) and [email/LICENSES](email/LICENSES).
+
+## Slack
+
+Two node types and a service, in the palette category **Slack**. The plugin bundles no library besides the kit; it needs Node API 0.7 (the HTTP listener for flows).
+
+### The service: Slack bot (`slack-bot`)
+
+Create a Slack app at [api.slack.com/apps](https://api.slack.com/apps), give it the permissions you need under *OAuth & Permissions* (`chat:write` to post, `files:write` to upload, `chat:write.public` to post in public channels it has not joined), install it in your workspace, and copy its tokens into a **Slack bot** service under Services. Nodes hold no secret.
+
+| Field | Meaning |
+|---|---|
+| Bot token | the *Bot User OAuth Token* (`xoxb-…`). A secret field: kept in the secrets store, never shown again, never written to a log line, an alarm, an error or a Modcron message. |
+| Signing secret | the app's *Signing Secret* from *Basic Information*. Secret too. Only Slack In needs it; leave it empty for a service used only by Slack Send. |
+| Web API server | `https://slack.com/api`, unless calls go through a gateway of your own |
+
+Each node checks the bot token with `auth.test` when it starts and writes the bot's name and workspace to the node log. A refused token raises the node's alarm. A token changed on the running service is used from the next call on, with no reset.
+
+### Slack In (`slack-in`)
+
+What people say to the app, through Slack's **Events API**: Slack calls an address on the server's HTTP listener for flows with each event, and Slack In sends one Modcron message per event. **The server must be reachable from the internet** at that address (Slack's Socket Mode is not supported). Give Slack the address as the *Request URL* under *Event Subscriptions*: `https://<your server>/hooks/<namespace id><path>`, for example `…/hooks/ns-1/slack/events`. Slack checks it at once (`url_verification`), and Slack In answers.
+
+| Field | Meaning |
+|---|---|
+| Bot | the Slack bot service (its signing secret is what requests are checked with) |
+| Path | the path of the address, default `/slack/events`. Give each Slack app its own. |
+| Listener | which HTTP listener for flows receives the requests; empty is the standard one |
+| Events | `message` (something said in a channel, group or conversation the bot is in) and `app_mention` (the bot was mentioned), default both. Subscribe the app to matching events on Slack's side (`message.channels`, `message.im`, `app_mention` …). **A mention in a channel the bot is in arrives as both kinds**: pick one to get it once. |
+| Allowed channels | optional channel IDs (`C0123ABCD`, `G…`, `D…`). Events from other channels are dropped and counted in the node log. **Anyone in a channel can talk to the bot**: name the channels here for any flow that acts on what it hears. |
+| Include other bots | off by default: what other bots post is dropped, so two bots cannot answer each other for ever. The bot's own messages are never sent. |
+
+```json
+{ "eventId": "Ev0123", "eventTime": 1765000001, "team": "T0123", "kind": "message",
+  "channel": "C0123ABCD", "channelType": "channel", "user": "U0456",
+  "text": "hello <@U0BOT>", "ts": "1765000000.000100", "threadTs": "1765000000.000050",
+  "files": [{"id": "F0123ABCD", "name": "a.pdf", "mimetype": "application/pdf", "filetype": "pdf", "size": 9}],
+  "blocks": [ … ] }
+```
+
+`threadTs`, `subtype`, `botId`, `files` and `blocks` are there only when Slack sent them. Files are references: nothing is downloaded.
+
+- **Only Slack is heard.** Every request must carry Slack's signature (`X-Slack-Signature`, HMAC-SHA256 of `v0:<timestamp>:<body>` with the signing secret) and a timestamp within five minutes of the server's clock; anything else is answered 401 and counted in the node log (at most one log line in ten seconds). The body is read as JSON only after the signature is checked. A service with no signing secret raises the alarm and every request is answered 503. A body over 2 MiB is refused with 413.
+- **Slack is answered at once.** Slack wants an answer within three seconds, so Slack In answers 200 as soon as the flow has taken the event, without waiting for what the flow does with it. A flow that is backed up answers 503 with `Retry-After`, and Slack sends the event again.
+- **A repeat is not sent twice.** Slack sends an event again when it got no answer in time. Slack In remembers the last 5,000 event ids and answers a repeat 200 without sending it. A restart forgets them, so a repeat that arrives after a restart is sent again.
+- **What is not sent.** Edits, deletions, joins and other changes to a Slack message are answered 200 and dropped, as are events of a kind not picked in *Events*. Slack's `app_rate_limited` notice (the app got more than 30,000 events an hour, and Slack paused them for a minute) is written to the node log.
+- Slash commands and button presses use other URLs and payloads; they are answered 400 in words.
+
+### Slack Send (`slack-send`)
+
+One operation per Modcron message. Slack's answer goes to the **Result path** (default `payload.slack`, which keeps the rest of the payload).
+
+| Operation | Slack method | Notes |
+|---|---|---|
+| post message | `chat.postMessage` | to a channel or a person (a `U…` ID writes to them in the bot's own conversation). *Text* up to 40,000 characters, and/or *Blocks*: a JSON array written in the field (starting with `[`), or a path such as `payload.blocks` to an array or a JSON text in the Modcron message, up to 50 blocks. *Thread* (such as `{{payload.ts}}`) replies in a thread, and *Also show in the channel* shows the reply there too. |
+| upload file | `files.getUploadURLExternal`, an upload, `files.completeUploadExternal` | from an attachment, up to 1 GB, **streamed** from the attachment as it is sent (a big file costs no more working memory than a small one); the text is the comment; *Thread* works too |
+
+The **Channel** defaults to `{{payload.channel}}`, so *Slack In → Slack Send* answers where it was spoken to (use `{{payload.ts}}` as the Thread to answer in a thread).
+
+- **Errors** go to the error output in plain words that keep Slack's code: `The bot is not in that channel (not_in_channel): invite it with /invite, or give the app the chat:write.public scope to post in public channels it has not joined`; `The app lacks a permission (missing_scope: it needs chat:write): add it under OAuth & Permissions and reinstall the app`.
+- **A post is never repeated** once it may have reached Slack: Slack has no way to tell a repeat from a new post. After a lost connection, a timeout or a 5xx, the error ends "the request may or may not have been carried out", and the flow decides. An upload is three calls, each made once; the error says which step stopped and, when only the last failed, that the bytes had reached Slack.
+- **Rate limits.** Slack's limits (about one post a second to a channel, and tiers for other methods) answer 429 with `Retry-After`. A 429 says Slack did nothing, so it is waited out for as long as Slack asks (at most 60 s) and tried again. A longer wait is an error that says how long Slack asked for.
+- **The upload address.** The second step sends the file's bytes to the address Slack names; they go there only if it is a Slack address (`slack.com` or a subdomain, over https) or the Web API server itself, and **never with the bot token**.
+- **Simulated**, nothing is posted or uploaded. The result shows the method, the channel and the text or file that would be sent; only `auth.test` goes to Slack, which changes nothing.
+
+### Tests
+
+The tests run against the kit's `FakeService` standing in for Slack's Web API, and `slack.com` is never called. They cover the signature (also Slack's documented example), a stale, future, missing or wrong one, the challenge, repeats, a backed-up flow, allowed channels, other bots and the bot's own messages, posts with blocks and threads, Slack's error codes in words, 429 with `Retry-After`, no resend after a lost connection, each step of an upload, simulation, and that the bot token and signing secret never appear in a log line, an error, an alarm or a payload. The **limit test** runs Slack In with a burst of 1,000 signed events and Slack Send uploading a 12 MiB file, at once, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`). The result must be a result or a refusal in words, never an exit.
