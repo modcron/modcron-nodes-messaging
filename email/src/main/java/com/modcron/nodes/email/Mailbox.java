@@ -91,6 +91,11 @@ final class Mailbox implements AutoCloseable {
     this.moveTo = moveTo;
   }
 
+  /** A mailbox on a folder already open (or a stand-in for one), for the tests. */
+  static Mailbox of(IMAPStore store, IMAPFolder folder, String where) {
+    return new Mailbox(new Sockets(null), store, folder, where, "", 1, true, false, false, null);
+  }
+
   /**
    * Connects, signs in and opens the folder.
    *
