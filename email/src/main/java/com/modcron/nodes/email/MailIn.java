@@ -89,8 +89,12 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
   /** The largest Largest email, in MiB. */
   static final int MOST_MIB = 128;
 
-  /** What one IMAP connection holds, estimated: TLS buffers, the library's, one fetch chunk. */
-  static final long IMAP_BYTES = 192 * 1024;
+  /**
+   * What one IMAP connection holds, measured ({@code ConnectionBytesMeasure}, heap after a full
+   * collection): 20 KiB plain and 33 KiB with TLS waiting in IDLE; 77 KiB plain and 100 KiB with TLS
+   * in the middle of a fetch (one 64 KiB chunk read). The largest, rounded up to the next 16 KiB.
+   */
+  static final long IMAP_BYTES = 112 * 1024;
 
   /** The word for Mail In's connection in the server's connections share. */
   static final String IMAP = "email-imap";
