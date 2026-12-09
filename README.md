@@ -317,13 +317,13 @@ What people say to the app, through Slack's **Events API**: Slack calls an addre
 | Bot | the Slack bot service (its signing secret is what requests are checked with) |
 | Path | the path of the address, default `/slack/events`. Give each Slack app its own. |
 | Listener | which HTTP listener for flows receives the requests; empty is the standard one |
-| Events | `message` (something said in a channel, group or conversation the bot is in) and `app_mention` (the bot was mentioned), default both. Subscribe the app to matching events on Slack's side (`message.channels`, `message.im`, `app_mention` …). **A mention in a channel the bot is in arrives as both kinds**: pick one to get it once. |
+| Events | `message` (something said in a channel, group or conversation the bot is in) and `app_mention` (the bot was mentioned), default both. Subscribe the app to matching events on Slack's side (`message.channels`, `message.im`, `app_mention` …). A mention in a channel the bot is in arrives from Slack as both kinds; with both picked it is **sent once**, with `mentioned: true` (`kind` is whichever came first). |
 | Allowed channels | optional channel IDs (`C0123ABCD`, `G…`, `D…`). Events from other channels are dropped and counted in the node log. **Anyone in a channel can talk to the bot**: name the channels here for any flow that acts on what it hears. |
 | Include other bots | off by default: what other bots post is dropped, so two bots cannot answer each other for ever. The bot's own messages are never sent. |
 
 ```json
 { "eventId": "Ev0123", "eventTime": 1765000001, "team": "T0123", "kind": "message",
-  "channel": "C0123ABCD", "channelType": "channel", "user": "U0456",
+  "channel": "C0123ABCD", "channelType": "channel", "mentioned": true, "user": "U0456",
   "text": "hello <@U0BOT>", "ts": "1765000000.000100", "threadTs": "1765000000.000050",
   "files": [{"id": "F0123ABCD", "name": "a.pdf", "mimetype": "application/pdf", "filetype": "pdf", "size": 9}],
   "blocks": [ … ] }

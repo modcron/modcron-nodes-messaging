@@ -61,8 +61,8 @@ import tools.jackson.databind.node.ObjectNode;
             + " has the Modcron message, as it asks for an answer within three seconds; a flow"
             + " that is backed up answers 503 and Slack sends the event again. An event Slack sends"
             + " again is not sent twice (the server remembers the last 5,000; a restart forgets"
-            + " them). A mention in a channel the bot is in arrives as both a 'message' and an"
-            + " 'app_mention' event: choose one kind, or take both Modcron messages. The bot's own"
+            + " them). A mention in a channel the bot is in arrives from Slack as both a 'message' and an"
+            + " 'app_mention' event: it is sent once, with mentioned true. The bot's own"
             + " Slack messages are never sent, other bots' only if asked for. Anyone in a channel can"
             + " talk to the bot: name the channels it may hear in Allowed channels before a flow"
             + " acts on commands. Slack's Socket Mode is not supported."
@@ -125,7 +125,8 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
                       + " the bot is in (also subscribe the app to the events message.channels,"
                       + " message.groups, message.im or message.mpim, as wanted). 'app_mention': the"
                       + " bot was mentioned (subscribe the app to app_mention). A mention in a"
-                      + " channel the bot is in arrives as both kinds; pick one to get it once."
+                      + " channel the bot is in arrives from Slack as both kinds; with both picked it"
+                      + " is sent once, with mentioned true (kind is the one that came first)."
                       + " Events of a"
                       + " kind not picked are answered 200 and dropped.")
           List<String> events,
@@ -151,6 +152,8 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
 
   private final FlowBusy busy = new FlowBusy();
   private final Seen seen = new Seen(REMEMBERED);
+  /** The Slack messages (channel and ts) already sent, so a mention heard as both kinds is sent once. */
+  private final Seen said = new Seen(REMEMBERED);
   private final Counted dropped = new Counted("Dropped events");
   private final Counted refused = new Counted("Refused requests");
   private final Counted unusable = new Counted("Requests that could not be taken");
@@ -419,13 +422,25 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
       host.log().info("Slack sent event " + id + " again: it was already taken, so it is not sent twice");
       return HttpReply.status(200);
     }
+    String slackMessage = e.path("channel").asString("") + "/" + e.path("ts").asString("");
+    boolean keyed = !e.path("ts").asString("").isEmpty();
+    if (keyed && !said.claim(slackMessage)) {
+      return HttpReply.status(200); // the same Slack message, heard as the other kind: sent once
+    }
     boolean sent = false;
     try {
-      host.emit("out", host.newMessage(payload(json, e)));
+      ObjectNode p = payload(json, e);
+      p.put("mentioned", kind.equals("app_mention") || mentionsBot(e, json));
+      host.emit("out", host.newMessage(p));
       sent = true;
     } finally {
-      if (!sent && !id.isEmpty()) {
-        seen.release(id); // refused (busy, disabled): Slack sends it again
+      if (!sent) {
+        if (!id.isEmpty()) {
+          seen.release(id); // refused (busy, disabled): Slack sends it again
+        }
+        if (keyed) {
+          said.release(slackMessage);
+        }
       }
     }
     return HttpReply.status(200);
@@ -451,6 +466,21 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
         if (a.path("is_bot").asBoolean(false) && user.equals(a.path("user_id").asString(""))) {
           return true;
         }
+      }
+    }
+    return false;
+  }
+
+  /** Whether the text of a Slack message mentions the bot (<@U...>). */
+  private boolean mentionsBot(JsonNode e, JsonNode json) {
+    String text = e.path("text").asString("");
+    if (!ownUser.isEmpty() && text.contains("<@" + ownUser + ">")) {
+      return true;
+    }
+    for (JsonNode a : json.path("authorizations")) {
+      String u = a.path("user_id").asString("");
+      if (a.path("is_bot").asBoolean(false) && !u.isEmpty() && text.contains("<@" + u + ">")) {
+        return true;
       }
     }
     return false;

@@ -40,11 +40,13 @@ class SlackInTest {
         + ",\"authorizations\":[{\"user_id\":\"UBOT\",\"is_bot\":true}]}";
   }
 
+  static final java.util.concurrent.atomic.AtomicLong TS = new java.util.concurrent.atomic.AtomicLong(100);
+
   static String message(String text) {
     return "{\"type\":\"message\",\"channel\":\"C0123ABCD\",\"channel_type\":\"channel\",\"user\":\"U9\","
         + "\"text\":\""
         + text
-        + "\",\"ts\":\"1765000000.000100\"}";
+        + "\",\"ts\":\"1765000000." + String.format("%06d", TS.getAndIncrement()) + "\"}";
   }
 
   /** A request signed as Slack signs it, at the harness's time. */
@@ -102,7 +104,7 @@ class SlackInTest {
       assertThat(p.path("channelType").asString()).isEqualTo("channel");
       assertThat(p.path("user").asString()).isEqualTo("U9");
       assertThat(p.path("text").asString()).isEqualTo("hello <@UBOT>");
-      assertThat(p.path("ts").asString()).isEqualTo("1765000000.000100");
+      assertThat(p.path("ts").asString()).matches("1765000000\\.\\d{6}");
       assertThat(p.has("threadTs")).isFalse();
       assertThat(p.has("subtype")).isFalse();
     }
@@ -140,6 +142,25 @@ class SlackInTest {
       assertThat(m).hasSize(1);
       assertThat(m.getFirst().payload().path("kind").asString()).isEqualTo("app_mention");
       assertThat(h.log()).anyMatch(l -> l.contains("Dropped events: 1") && l.contains("not among Events"));
+    }
+  }
+
+  @Test
+  void aMentionHeardAsBothKindsIsSentOnceWithMentionedTrue() {
+    String text = "<@UBOT> go";
+    String msg = "{\"type\":\"message\",\"channel\":\"C1\",\"user\":\"U9\",\"text\":\"" + text + "\",\"ts\":\"1765000009.000900\"}";
+    String men = "{\"type\":\"app_mention\",\"channel\":\"C1\",\"user\":\"U9\",\"text\":\"" + text + "\",\"ts\":\"1765000009.000900\"}";
+    for (boolean mentionFirst : List.of(false, true)) {
+      try (NodeHarness h = s.in(Map.of()).start()) {
+        post(h, callback("E1", mentionFirst ? men : msg));
+        post(h, callback("E2", mentionFirst ? msg : men));
+        post(h, callback("E3", message("no mention")));
+        List<Message> m = got(h);
+        assertThat(m).hasSize(2);
+        assertThat(m.get(0).payload().path("mentioned").asBoolean()).isTrue();
+        assertThat(m.get(0).payload().path("kind").asString()).isEqualTo(mentionFirst ? "app_mention" : "message");
+        assertThat(m.get(1).payload().path("mentioned").asBoolean()).isFalse();
+      }
     }
   }
 
