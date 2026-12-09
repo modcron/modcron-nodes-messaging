@@ -29,13 +29,29 @@ class ConnectionBytesTest {
     }
   }
 
+  @Test
+  void aSendHoldsNoMoreThanItIsDeclaredAt() throws Exception {
+    try (FakeSmtp plainServer = new FakeSmtp(false); FakeSmtp tlsServer = new FakeSmtp(true)) {
+      plainServer.stall = true;
+      tlsServer.stall = true;
+      long plain = run(SmtpBytesMeasure.class, String.valueOf(plainServer.port()), "plain");
+      long tls = run(SmtpBytesMeasure.class, String.valueOf(tlsServer.port()), "tls");
+      System.out.println("SMTP CONNECTION BYTES measured " + plain + " plain, " + tls + " with TLS; declared " + SendEmail.SMTP_BYTES);
+      assertThat(plain).isPositive().isLessThanOrEqualTo(SendEmail.SMTP_BYTES);
+      assertThat(tls).isPositive().isLessThanOrEqualTo(SendEmail.SMTP_BYTES);
+    }
+  }
+
   static long measure(int port, String kind, String mode) throws Exception {
-    String java = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
-    Process p =
-        new ProcessBuilder(java, "-Xmx256m", "-XX:+UseSerialGC", "-cp", System.getProperty("java.class.path"),
-                ConnectionBytesMeasure.class.getName(), String.valueOf(port), kind, TestMail.ADA, mode)
-            .redirectErrorStream(true)
-            .start();
+    return run(ConnectionBytesMeasure.class, String.valueOf(port), kind, TestMail.ADA, mode);
+  }
+
+  static long run(Class<?> main, String... args) throws Exception {
+    String bin = System.getProperty("java.home") + File.separator + "bin" + File.separator + "java";
+    java.util.List<String> command =
+        new java.util.ArrayList<>(java.util.List.of(bin, "-Xmx256m", "-XX:+UseSerialGC", "-cp", System.getProperty("java.class.path"), main.getName()));
+    command.addAll(java.util.List.of(args));
+    Process p = new ProcessBuilder(command).redirectErrorStream(true).start();
     String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
     assertThat(p.waitFor(120, TimeUnit.SECONDS)).isTrue();
     assertThat(p.exitValue()).as(out).isZero();

@@ -31,8 +31,20 @@ final class FakeSmtp implements AutoCloseable {
   final AtomicInteger connections = new AtomicInteger();
   final List<String> commands = new CopyOnWriteArrayList<>();
 
+  /** While on, a mail's body is not read: the sender stays in the middle of sending it. */
+  volatile boolean stall;
+
   FakeSmtp() throws IOException {
-    listener = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
+    this(false);
+  }
+
+  /** With TLS from the start (the test mail server's self-signed certificate), or plain. */
+  FakeSmtp(boolean tls) throws IOException {
+    listener =
+        tls
+            ? ((javax.net.ssl.SSLServerSocketFactory) com.icegreen.greenmail.util.DummySSLServerSocketFactory.getDefault())
+                .createServerSocket(0, 50, InetAddress.getLoopbackAddress())
+            : new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
     Thread.ofVirtual().start(this::accept);
   }
 
@@ -75,6 +87,13 @@ final class FakeSmtp implements AutoCloseable {
           say(out, refuse.contains(addr) ? "550 5.1.1 <" + addr + ">: no such user" : "250 2.1.5 ok");
         } else if (u.startsWith("DATA")) {
           say(out, "354 go ahead");
+          while (stall) {
+            try {
+              Thread.sleep(50);
+            } catch (InterruptedException e) {
+              return;
+            }
+          }
           String d;
           while ((d = in.readLine()) != null && !d.equals(".")) {
             // the mail

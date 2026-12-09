@@ -74,8 +74,12 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
   /** The largest Largest email, in MiB. */
   static final int MOST_MIB = 128;
 
-  /** What one SMTP connection holds while it sends, estimated: TLS buffers and the library's. */
-  static final long SMTP_BYTES = 128 * 1024;
+  /**
+   * What one SMTP connection holds while it sends, measured ({@code SmtpBytesMeasure}, heap after a
+   * full collection, a mail with a 1 MiB attachment held in the middle of sending): 39 KiB plain, 79
+   * KiB with TLS. Rounded up past the next 16 KiB, which the figures came within 2 KiB of.
+   */
+  static final long SMTP_BYTES = 96 * 1024;
 
   /** The word for Send Email's connections in the server's connections share. */
   static final String SMTP = "email-smtp";
