@@ -23,6 +23,7 @@
     <module>telegram</module>
     <module>email</module>
     <module>slack</module>
+    <module>discord</module>
   </modules>
 
   <properties>
