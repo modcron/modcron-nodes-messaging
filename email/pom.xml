@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-email</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Modcron Email nodes</name>
   <description>Email nodes for Modcron: Mail In (new mail in an IMAP folder, by IDLE or polling, nothing lost across drops and restarts) and Send Email (SMTP, never sent twice).</description>
 
