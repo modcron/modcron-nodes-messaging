@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-slack</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>Modcron Slack nodes</name>
   <description>Slack nodes for Modcron: Slack In (Events API: messages and mentions, signed requests only) and Slack Send (post messages with blocks, reply in threads, upload files).</description>
 
