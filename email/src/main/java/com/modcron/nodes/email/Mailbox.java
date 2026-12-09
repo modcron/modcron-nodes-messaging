@@ -426,7 +426,7 @@ final class Mailbox implements AutoCloseable {
             () -> {
               try {
                 folder.idle(true);
-              } catch (Throwable t) {
+              } catch (Throwable t) { // handed to the waiting thread, which passes an Error on
                 failed.set(t);
               } finally {
                 done.countDown();
@@ -458,6 +458,9 @@ final class Mailbox implements AutoCloseable {
           null);
     }
     Throwable t = failed.get();
+    if (t instanceof Error e) {
+      throw e; // not a mail failure: passed on as it is, never put into words as one
+    }
     if (t != null) {
       throw failure(t);
     }

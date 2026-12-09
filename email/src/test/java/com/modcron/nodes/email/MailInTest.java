@@ -407,8 +407,8 @@ class MailInTest {
     EmailAccount wrong =
         new EmailAccount("127.0.0.1", "none", t.imapPort, null, null, null, TestMail.ADA, "Wrong-Pw-0815", null, null, false);
     try (NodeHarness h = NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", wrong).start()) {
-      Rounds.until(() -> !h.alarmHistory().isEmpty());
-      assertThat(h.log()).anyMatch(l -> l.contains("refused the sign-in"));
+      // the alarm and the log line are written one after the other: both are waited for
+      Rounds.until(() -> !h.alarmHistory().isEmpty() && h.log().stream().anyMatch(l -> l.contains("refused the sign-in")));
       assertThat(String.join("\n", h.log())).doesNotContain("Wrong-Pw-0815");
       assertThat(h.alarmHistory().toString()).doesNotContain("Wrong-Pw-0815");
     }
