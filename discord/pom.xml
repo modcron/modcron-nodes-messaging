@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-discord</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Modcron Discord nodes</name>
   <description>Discord nodes for Modcron: Discord In (slash commands and buttons, by Discord's interactions endpoint, with signatures checked) and Discord Send (by webhook, by bot, or as the answer to an interaction: text, embeds, a file).</description>
 
