@@ -26,6 +26,7 @@
     <module>discord</module>
     <module>sendgrid</module>
     <module>twilio</module>
+    <module>push</module>
   </modules>
 
   <properties>
