@@ -169,6 +169,19 @@ class DiscordInTest {
   }
 
   @Test
+  void aSignedRequestOverTheLimitIsRefusedInWordsBeforeItIsRead() {
+    try (NodeHarness h = node(Map.of()).start()) {
+      String big = "{\"type\":1,\"pad\":\"" + "p".repeat(DiscordIn.MAX_BODY) + "\"}";
+      HttpReply r = post(h, big);
+      assertThat(r.status()).isEqualTo(413);
+      assertThat(new String(r.body(), StandardCharsets.UTF_8)).isEqualTo("Too large.");
+      assertThat(h.log()).anyMatch(l -> l.contains("Refused a request: it is 1.0 MiB, over the 1 MiB taken") || l.contains("over the 1 MiB taken"));
+      h.expectNothing(Duration.ofMillis(200));
+      assertThat(post(h, COMMAND).status()).isEqualTo(200); // the node goes on
+    }
+  }
+
+  @Test
   void aSignedRequestWithContentWeDoNotKnowIsSaidInWords() {
     try (NodeHarness h = node(Map.of()).start()) {
       HttpReply r = post(h, "{\"type\":99}");

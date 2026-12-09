@@ -6,6 +6,8 @@ import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
 import com.modcron.node.HttpReply;
 import com.modcron.node.HttpRequest;
+import com.modcron.node.MemoryEstimate;
+import com.modcron.node.MemoryLease;
 import com.modcron.node.Message;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeType;
@@ -62,6 +64,9 @@ public class DiscordIn implements TriggerNode<DiscordIn.Config> {
 
   /** How far a request's timestamp may be from now. */
   static final Duration WINDOW = Duration.ofMinutes(5);
+
+  /** The largest request taken: an interaction is a few KiB, a form with long answers some tens. */
+  static final int MAX_BODY = 1024 * 1024;
 
   /** Refusals logged one by one before only every hundredth is. */
   static final int LOGGED = 10;
@@ -186,46 +191,57 @@ public class DiscordIn implements TriggerNode<DiscordIn.Config> {
       alarmRaised = false;
       host.clearAlarm(); // the service has a usable key now
     }
+    byte[] raw = request.body();
+    if (raw.length > MAX_BODY) {
+      refuse(host, reply, 413, "is " + Support.mib(raw.length) + ", over the " + Support.mib(MAX_BODY) + " taken");
+      return;
+    }
     String signature = request.header("x-signature-ed25519");
     String stamp = request.header("x-signature-timestamp");
     if (signature == null || stamp == null) {
-      refuse(host, reply, "has no signature headers (x-signature-ed25519 and x-signature-timestamp)");
+      refuse(host, reply, 401, "has no signature headers (x-signature-ed25519 and x-signature-timestamp)");
       return;
     }
-    if (!Signature.valid(key, stamp, request.body(), signature)) {
-      refuse(host, reply, "is not signed with this application's key");
+    if (!Signature.valid(key, stamp, raw, signature)) {
+      refuse(host, reply, 401, "is not signed with this application's key");
       return;
     }
     if (!fresh(stamp, host.now())) {
-      refuse(host, reply, "is signed, but its timestamp is not within 5 minutes of now (is the server's clock right?)");
+      refuse(host, reply, 401, "is signed, but its timestamp is not within 5 minutes of now (is the server's clock right?)");
       return;
     }
-    JsonNode body;
-    try {
-      body = Api.JSON.readTree(request.body());
-    } catch (RuntimeException e) {
-      reply.send(HttpReply.text(400, "The body is not JSON."));
-      return;
-    }
-    int type = body.path("type").asInt(0);
-    switch (type) {
-      case 1 -> reply.send(HttpReply.json(200, Support.F.objectNode().put("type", 1)));
-      case 4 -> {
-        ObjectNode none = Support.F.objectNode().put("type", 8);
-        none.putObject("data").putArray("choices");
-        reply.send(HttpReply.json(200, none));
+    // the parsed request is held under the server's working memory while it is read and sent on
+    try (MemoryLease lease = host.memory().reserve(MemoryEstimate.jsonText(raw.length))) {
+      JsonNode body;
+      try {
+        body = Api.JSON.readTree(raw);
+      } catch (RuntimeException e) {
+        reply.send(HttpReply.text(400, "The body is not JSON."));
+        return;
       }
-      case 2, 3, 5 -> interaction(host, body, type, reply);
-      default -> reply.send(HttpReply.text(400, "Unknown interaction type " + type + "."));
+      int type = body.path("type").asInt(0);
+      switch (type) {
+        case 1 -> reply.send(HttpReply.json(200, Support.F.objectNode().put("type", 1)));
+        case 4 -> {
+          ObjectNode none = Support.F.objectNode().put("type", 8);
+          none.putObject("data").putArray("choices");
+          reply.send(HttpReply.json(200, none));
+        }
+        case 2, 3, 5 -> interaction(host, body, type, reply);
+        default -> reply.send(HttpReply.text(400, "Unknown interaction type " + type + "."));
+      }
+    } catch (Overloaded e) {
+      host.log().warn("The server has no working memory for an interaction now: it was not taken, and Discord shows its person that the application did not answer");
+      reply.send(HttpReply.text(503, "The server is busy."));
     }
   }
 
-  private void refuse(TriggerHost<Config> host, PendingReply reply, String why) {
+  private void refuse(TriggerHost<Config> host, PendingReply reply, int status, String why) {
     long n = refused.incrementAndGet();
     if (n <= LOGGED || n % 100 == 0) {
       host.log().warn("Refused a request: it " + why + " (" + n + " refused so far)");
     }
-    reply.send(HttpReply.text(401, "Invalid request signature."));
+    reply.send(HttpReply.text(status, status == 413 ? "Too large." : "Invalid request signature."));
   }
 
   static boolean fresh(String stamp, Instant now) {
