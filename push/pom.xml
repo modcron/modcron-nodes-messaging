@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.modcron</groupId>
+    <artifactId>modcron-nodes-messaging</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+  <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
+  <artifactId>modcron-nodes-push</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Modcron Push nodes</name>
+  <description>Push node for Modcron: Push sends a notification through Pushover, ntfy or Gotify (title, text, priority, a link, and an attachment where the service takes one).</description>
+
+  <properties>
+    <!-- The Node API this plugin compiles against. -->
+    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+  </properties>
+
+  <dependencies>
+    <!-- Compiled against the Node API only; the server provides it and Jackson at run time. -->
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <!-- Shaded in and relocated (below). -->
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-plugin-kit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-plugin-kit-testing</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-engine</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.modcron</groupId>
+      <artifactId>modcron-node-testing</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.assertj</groupId>
+      <artifactId>assertj-core</artifactId>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource><directory>src/main/resources</directory></resource>
+      <!-- the licence and notice travel in the jar -->
+      <resource>
+        <directory>${project.basedir}/..</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>LICENSE</include></includes>
+      </resource>
+      <resource>
+        <directory>${project.basedir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes><include>NOTICE</include></includes>
+      </resource>
+    </resources>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <!-- The plugin descriptor: manifest entries written from this pom at every build, so the plugin
+             version is typed once. The server reads them without loading a class. The Node API version
+             is recorded by the Node API's annotation processor (META-INF/modcron/node-api-version). -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Modcron-Plugin-Id>${project.artifactId}</Modcron-Plugin-Id>
+              <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
+              <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
+              <Modcron-Plugin-Repository>modcron/modcron-nodes-messaging</Modcron-Plugin-Repository>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <!-- The kit goes into this jar, moved under this plugin's own package, so two plugins built on
+             different versions of the kit never share its classes (nor its shared HTTP client). -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-shade-plugin</artifactId>
+        <executions>
+          <execution>
+            <phase>package</phase>
+            <goals><goal>shade</goal></goals>
+            <configuration>
+              <createDependencyReducedPom>false</createDependencyReducedPom>
+              <artifactSet>
+                <includes><include>com.modcron:modcron-plugin-kit</include></includes>
+              </artifactSet>
+              <relocations>
+                <relocation>
+                  <pattern>com.modcron.kit</pattern>
+                  <shadedPattern>com.modcron.nodes.push.kit</shadedPattern>
+                </relocation>
+              </relocations>
+              <filters>
+                <!-- keep this plugin's own LICENSE and NOTICE; the kit's are the same licence and holder -->
+                <filter>
+                  <artifact>com.modcron:modcron-plugin-kit</artifact>
+                  <excludes>
+                    <exclude>META-INF/LICENSE</exclude>
+                    <exclude>META-INF/NOTICE</exclude>
+                    <exclude>META-INF/MANIFEST.MF</exclude>
+                    <exclude>META-INF/maven/**</exclude>
+                  </excludes>
+                </filter>
+              </filters>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

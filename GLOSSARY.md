@@ -205,3 +205,13 @@ instead. _Avoid_: defer, acknowledge (alone).
 **Status callback URL** — An address Twilio calls each time a Twilio message's status changes. It is taken by an HTTP In node and checked by Twilio Check Signature, which calls such a request `kind: status`.
 
 **Twilio message** — One SMS or WhatsApp text, with a SID (`SM…`, or `MM…` with media) unique in its account. Help texts say "Twilio message" in full. _Avoid_: a bare "message", text (alone), SMS (for both channels).
+
+## Push
+
+**Push** — One notification sent through Pushover, ntfy or Gotify by the Push node. _Avoid_: alert, message (for the push itself), notification service.
+
+**Service (Push)** — Pushover, ntfy or Gotify, chosen in the Push node's *Service* field and held by its own service type (`pushover-account`, `ntfy-server`, `gotify-server`), which holds the tokens or the sign-in. Nodes hold no secret. _Avoid_: provider, backend.
+
+**Priority** — The one scale of the Push node (*lowest, low, normal, high, urgent*), which each service gets in its own numbers. _Avoid_: importance, level.
+
+**Topic** — The name an ntfy push is published to; whoever knows an open topic's name can read it. _Avoid_: channel.

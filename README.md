@@ -10,8 +10,9 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 | Discord | `discord` | `modcron-nodes-discord` | `discord-in`, `discord` | `discord-webhook`, `discord-bot`, `discord-app` |
 | SendGrid | `sendgrid` | `modcron-nodes-sendgrid` | `sendgrid-send` | `sendgrid-account` |
 | Twilio | `twilio` | `modcron-nodes-twilio` | `twilio-send`, `twilio-check-signature` | `twilio-account` |
+| Push | `push` | `modcron-nodes-push` | `push` | `pushover-account`, `ntfy-server`, `gotify-server` |
 
-**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. The SendGrid plugin has **not yet been tried against the real SendGrid**: its tests run against a stand-in for its web API, and `api.sendgrid.com` is never called by them. The Twilio plugin has **not yet been tried against the real Twilio**: its tests run against a stand-in for its web API, and `api.twilio.com` is never called by them. Try them with accounts of your own and tell us what you find.
+**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. The SendGrid plugin has **not yet been tried against the real SendGrid**: its tests run against a stand-in for its web API, and `api.sendgrid.com` is never called by them. The Twilio plugin has **not yet been tried against the real Twilio**: its tests run against a stand-in for its web API, and `api.twilio.com` is never called by them. The Push plugin has **not yet been tried against the real Pushover, ntfy or Gotify**: its tests run against stand-ins for their web APIs, and none of the real services is called by them. Try them with accounts of your own and tell us what you find.
 
 ## How these plugins are built
 
@@ -30,6 +31,7 @@ mvn -pl email -am verify        # the Email plugin (its tests start a local test
 mvn -pl slack -am verify        # the Slack plugin (its tests run against a stand-in for Slack's Web API)
 mvn -pl sendgrid -am verify     # the SendGrid plugin (its tests run against a stand-in for SendGrid's web API)
 mvn -pl twilio -am verify       # the Twilio plugin (its tests run against a stand-in for Twilio's web API)
+mvn -pl push -am verify         # the Push plugin (its tests run against stand-ins for Pushover, ntfy and Gotify)
 ```
 
 `release.sh <folder>` makes a GitHub release of one plugin, tagged `<plugin id>/v<version>` (such as `modcron-nodes-telegram/v0.1.0`), with its jar and its `.sha256` attached. Each plugin has its own version and its own releases; the parent pom is never released.
@@ -487,3 +489,45 @@ Twilio waits about 15 seconds for the answer, so keep the branch between HTTP In
 
 The tests run against the kit's `FakeService` standing in for Twilio's web API, and `twilio.com` is never called; no credential in them is real. They cover the request's form fields and sign-in (token, and API key), the SMS and WhatsApp channels, media and the status callback, every refusal before sending, Twilio's error codes in words with and without the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500, a 503, an answer that cannot be read or has no SID, and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the token, the key secret and the sign-in header never appear in a log line, an error, an alarm or a payload. Signatures are worked out in the tests, with plain `javax.crypto`, from the steps in Twilio's documentation (also Twilio's documented example): shapes with repeated, unsorted and empty fields, a wrong token, URL, field or signature, the standard port written out or left out, a GET, a JSON body, a form over the limits, a changed token. The **limit test** runs, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), two Twilio Send nodes sending the largest Twilio message (1600 characters of four-byte letters, ten 2000-character media URLs), two Twilio Check Signature nodes checking the largest form (1 MiB), and two Sends whose answer is larger than a node reads, at once. The result must be a result or a refusal in words, never an exit.
 
+## Push
+
+One node type and three services, in the palette category **Push**. The plugin bundles no library besides the kit. **Push** sends a push notification through [Pushover](https://pushover.net), [ntfy](https://ntfy.sh) or [Gotify](https://gotify.net), chosen in the node's *Service* field; each service has its own service type holding its tokens, so a Pushover token never shows in an ntfy form.
+
+**Not yet tried against the real Pushover, ntfy or Gotify.** The tests run against stand-ins for their web APIs, and none of the real services is called by them. Try it with accounts of your own and tell us what you find.
+
+### The services
+
+| Service type | Fields |
+|---|---|
+| Pushover (`pushover-account`) | *App token* (secret; the API token of an application made at pushover.net), *User key* (secret; the user or delivery group that receives pushes), *Device* (optional: one device's name), *API server* (leave empty) |
+| ntfy (`ntfy-server`) | *Server* (`https://ntfy.sh` or your own, a path prefix is allowed), *Topic* (letters, digits, `_`, `-`), *Access token* (secret, optional) or *User* and *Password* (secret, optional): one of the two, never both |
+| Gotify (`gotify-server`) | *Server* (your own, a path prefix is allowed), *App token* (secret; the token of an application, not of a client) |
+
+Every secret is kept in the secrets store and never appears in an error, a log line, an alarm, a simulated result or a Modcron message. A changed secret is used from the next push on, with no reset.
+
+### Push (`push`)
+
+One notification per Modcron message. Title, Text, Link, Link title and Attachment may use `{{path}}`.
+
+| Field | Meaning |
+|---|---|
+| Service, and the Pushover, ntfy or Gotify service it uses | which service sends it |
+| Title | optional; Pushover takes 250 characters |
+| Text | required; Pushover takes 1024 characters (longer is refused in words) |
+| Priority | **one scale**: *lowest, low, normal, high, urgent*. Pushover gets -2 to 2 (*lowest* makes no notification, only an entry in the app), ntfy 1 to 5, Gotify 0, 2, 5, 8, 10 |
+| Retry every, Expire after | Pushover's *urgent* only: how often it repeats until acknowledged (30 to 10800 s, default 60) and when it stops (at most 10800 s, default 3600); then Pushover's `receipt` is in the result. Other services ignore them |
+| Link | optional address to open: Pushover's `url`, ntfy's `Click`, Gotify's click action |
+| Link title | Pushover only (100 characters); ntfy and Gotify refuse one in words |
+| Attachment | the name of one of the Modcron message's attachments. **Pushover:** an image up to 5 MiB. **ntfy:** any file, sent as the request's body. **Gotify:** none, so a push that has one is refused in words (nothing is dropped silently) |
+| Largest attachment (MiB) | 1 to 50, default 15 (ntfy's own default limit; its server may say otherwise); a larger file is refused in words before anything is sent |
+| Result path | default `payload.push`: `{service, id}` (the id the service gave; Pushover's `receipt` for an urgent push) |
+
+- **Streamed.** An attachment is read from the Modcron message into the request as it is sent, never held whole: a large one costs no more working memory than a small one.
+- **Never sent twice.** None of the three services can tell a repeat from a new push. A 429 (nothing was taken) is waited out as `Retry-After` says and tried again, and a connection that was never made is tried again; from the moment anything may have reached the service there is one try. A lost connection, a time-out, a 5xx or an answer that cannot be read goes to the error output as "the push may have been sent: check the receiving device or the service before sending it again; it was not sent again". A refusal (4xx) says "nothing was sent".
+- **Each service's own errors in words.** Pushover's list of errors (a bad App token or User key is told apart, and raises the node's alarm, cleared by the next push that is taken), ntfy's 401 (sign-in), 403 (no right to publish), 404 (check the server), 413 (file too large) and 507 (no storage), Gotify's 401 (the token must be an application's), 403 and 404.
+- **ntfy and non-ASCII text.** A title, text or file name with accents or emoji goes in a header field as RFC 2047 encoded words, which ntfy reads.
+- **Simulated** (the UI's preview), the request is built and checked as in a real run, and nothing is sent, not even a call: the result shows the address, the headers (every token hidden), the body as it would be sent and its size.
+
+### Tests
+
+The tests run against the kit's `FakeService`, with one stand-in for each service; none of the real services is called. They cover each service's request (the form with its tokens, the body and header fields, the JSON), the priority scale in each service's numbers, attachments (an image and a refused type or size, any file for ntfy, none for Gotify), what each service answers to a bad token, user, sign-in, topic or size, 429 with `Retry-After`, a dropped connection, a 502, a 500, an answer too large to read and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that no token appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, one pushing a 14 MiB file through ntfy and one a 4 MiB image through Pushover, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and a file over *Largest attachment*. The result must be a result or a refusal in words, never an exit.
