@@ -48,10 +48,23 @@ final class TestMail implements AutoCloseable {
     }
   }
 
+  /**
+   * Starts it on free ports. A port found free can be taken by another process on the host before
+   * the server binds it: then it starts again on other free ports (three tries).
+   */
   static TestMail start() {
-    TestMail t = new TestMail();
-    t.up();
-    return t;
+    for (int tryNo = 1; ; tryNo++) {
+      TestMail t = new TestMail();
+      try {
+        t.up();
+        return t;
+      } catch (IllegalStateException taken) {
+        t.gm.stop();
+        if (tryNo == 3) {
+          throw taken;
+        }
+      }
+    }
   }
 
   private void up() {

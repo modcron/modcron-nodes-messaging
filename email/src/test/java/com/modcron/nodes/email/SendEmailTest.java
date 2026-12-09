@@ -145,8 +145,8 @@ class SendEmailTest {
       h.send("{}");
       Message e = h.nextError();
       assertThat(e.error().what())
-          .isEqualTo("The SMTP server 127.0.0.1:" + f.port() + " (none): the connection was lost before the server answered: the email may or may not have been sent (not sent again, as it is not safe to repeat)")
-          .contains("the email may or may not have been sent (not sent again, as it is not safe to repeat)");
+          .isEqualTo("The SMTP server 127.0.0.1:" + f.port() + " (none): the connection was lost before the server answered: the email may have been sent: check the recipients' mailboxes (or the server's log) before sending it again; it was not sent again, as that is not safe to repeat")
+          .contains("may have been sent: check the recipients' mailboxes (or the server's log) before sending it again");
       Rounds.pause(300);
       assertThat(f.mails.get()).isEqualTo(1);
       assertThat(f.connections.get()).isEqualTo(1);

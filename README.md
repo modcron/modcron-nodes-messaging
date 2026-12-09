@@ -259,8 +259,8 @@ One email per Modcron message. Every field but the account may use `{{path}}`.
 
 - **Never sent twice.** A connection that was never made is tried again (three tries). From the moment the sender is
   named to the server there is one try: a refusal goes to the error output in the server's words ("refused the email:
-  554 5.7.1 …; it was not sent"); a lost answer goes there as "the email may or may not have been sent (not sent again,
-  as it is not safe to repeat)". Recipients refused while others were taken is a result, under `rejected`.
+  554 5.7.1 …; it was not sent"); a lost or unreadable answer goes there as "the email may have been sent: check the recipients' mailboxes (or the
+  server's log) before sending it again; it was not sent again, as that is not safe to repeat". Recipients refused while others were taken is a result, under `rejected`.
 - **The Message-ID** is our own, made before the mail is sent and written to the result.
 - **Simulated** (the UI's preview), no connection is made and nothing is sent: the result shows the sender, the
   recipients, the subject, the size and the attachments.

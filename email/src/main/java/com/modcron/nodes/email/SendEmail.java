@@ -42,8 +42,8 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * Send Email: one email per Modcron message, over SMTP. An email is sent once: from the moment its
  * sender was named to the server it is never sent again (SMTP has no way to tell a repeat), so a
- * lost answer is an error that says it may or may not have been sent. Only a connection that
- * failed before anything was said is tried again.
+ * lost answer is an error that says it may have been sent, to check before sending it again. Only a
+ * connection that failed before anything was said is tried again.
  */
 @NodeType(
     id = "email-send",
@@ -60,7 +60,8 @@ import tools.jackson.databind.node.ObjectNode;
             + " refused while taking the others are listed there under rejected, each with the"
             + " server's words, and the email still went to the others. Send Email never retries"
             + " once the server may have taken the email: a lost answer goes to the error output"
-            + " saying it may or may not have been sent, and the flow decides."
+            + " saying it may have been sent and to check before sending it again, and the flow"
+            + " decides."
             + " Anything the server refuses goes to the error output in its words. An email over"
             + " Largest email is refused before anything is sent. When simulated nothing is sent"
             + " and no connection is made: the result shows who it would go to, the subject and"
@@ -479,15 +480,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
         } catch (SendFailedException e) {
           refused(e, all, r, where, password);
         } catch (MessagingException e) {
-          throw new NodeError(
-              MailFailure.blank(
-                  where
-                      + ": "
-                      + lost(e)
-                      + ": the email may or may not have been sent (not sent again, as it is not"
-                      + " safe to repeat)",
-                  password),
-              e);
+          throw new NodeError(MailFailure.blank(where + ": " + lost(e) + MAY_HAVE_BEEN_SENT, password), e);
         }
       } finally {
         try {
@@ -579,7 +572,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     }
     throw new NodeError(
         MailFailure.blank(
-            where + ": " + lost(e) + ": the email may or may not have been sent (not sent again, as it is not safe to repeat)",
+            where + ": " + lost(e) + MAY_HAVE_BEEN_SENT,
             password),
         e);
   }
@@ -590,6 +583,14 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
   }
 
   /** What went wrong when no answer came, in words. */
+  /**
+   * What a lost or unreadable answer means once the email may have reached the server: it may have
+   * been sent, so check before sending it again; never sent again by the node.
+   */
+  static final String MAY_HAVE_BEEN_SENT =
+      ": the email may have been sent: check the recipients' mailboxes (or the server's log) before"
+          + " sending it again; it was not sent again, as that is not safe to repeat";
+
   private static String lost(Exception e) {
     for (Exception x = e; x != null; x = x instanceof MessagingException m ? m.getNextException() : null) {
       if (x instanceof SMTPSendFailedException s && s.getReturnCode() <= 0) {

@@ -94,7 +94,7 @@ emitting step is not done yet, saved after each page. Mail with a higher UID is 
 checkpoint.
 
 **Send (email)** — Handing one email to the SMTP server. It is made once: from the moment its sender was named to the
-server it is never repeated; a lost answer is an error saying it "may or may not have been sent". Recipients the server
+server it is never repeated; a lost answer is an error saying it "may have been sent: check before sending it again". Recipients the server
 refuses are named (rejected) while the others get the mail (accepted). _Avoid_: deliver (that is the server's part),
 retry.
 

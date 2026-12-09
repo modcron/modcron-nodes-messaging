@@ -6,7 +6,7 @@ sent and before the server answered, the server may have taken it; a retry would
 
 **Decision:** Send Email tries a connection again (three tries) only when it was never made, before anything was said
 to the server. From the moment it names the sender (MAIL FROM) there is one try: an answer that refuses (4xx, 5xx) is an
-error saying it was not sent; no answer is an error saying the email "may or may not have been sent (not sent again)".
+error saying it was not sent; no answer is an error saying the email "may have been sent: check … before sending it again" (never sent again by the node).
 Recipients refused while others were taken is a result, with the refused ones under `rejected`. Each email has a
 Message-ID of our own, set before it is sent and written to the result. Rejected: retrying lost answers (duplicates in
 people's inboxes cannot be taken back); a queue of our own (the SMTP server is the queue).
