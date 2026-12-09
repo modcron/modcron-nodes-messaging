@@ -159,3 +159,23 @@ instead. _Avoid_: defer, acknowledge (alone).
 
 **Webhook** — A URL for one Discord channel, made in Channel settings, Integrations, held by a Discord webhook service
 (`discord-webhook`). The whole URL is the secret. _Avoid_: hook, integration.
+
+## SendGrid
+
+**Account (SendGrid)** — A SendGrid account, held by a SendGrid account service (`sendgrid-account`): its API key, its region and its default sender. Nodes name the service and hold no secret. _Avoid_: client, subuser.
+
+**Accepted** — SendGrid has taken the email (status 202) and gives it an `X-Message-Id`. It is not yet delivered: delivery is in SendGrid's Email Activity. _Avoid_: sent (for what SendGrid answered), delivered.
+
+**API key** — The secret (`SG.…`) the SendGrid node signs in with. Never in an error, a log line, an alarm, a simulated result or a payload; a simulated result shows `SG.••••••••`. _Avoid_: token, password.
+
+**Default sender** — The From of an email whose node gives none, held by the account. SendGrid sends only from a verified sender or domain. _Avoid_: from address (for the service's field).
+
+**Dynamic template** — A template kept in SendGrid (its id is `d-` and 32 letters or digits) that gives an email its content, and its subject unless the node gives one, from the template data. _Avoid_: legacy template (not taken), layout.
+
+**Message ID (SendGrid)** — The `X-Message-Id` SendGrid gives an accepted email, written to the result as `messageId`. It is SendGrid's own, not the email's `Message-ID` header. _Avoid_: id (alone).
+
+**Region** — Where a SendGrid account's data lives: global or EU. A key works only in its account's region. _Avoid_: datacenter, endpoint.
+
+**Send at** — The time SendGrid should send an email: not in the past, at most 72 hours ahead. Empty sends at once. _Avoid_: schedule, delay.
+
+**May have been sent** — What a failed SendGrid call says once the email may have reached SendGrid and no clear answer came (a lost connection, a time-out, a 5xx): check before sending it again, as the node never does. A refusal (4xx) and an unreachable server say "nothing was sent". _Avoid_: failed (for this case), try again.

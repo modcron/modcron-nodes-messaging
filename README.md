@@ -8,8 +8,9 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 | Email | `email` | `modcron-nodes-email` | `email-in`, `email-send` | `email-account` |
 | Slack | `slack` | `modcron-nodes-slack` | `slack-in`, `slack-send` | `slack-bot` |
 | Discord | `discord` | `modcron-nodes-discord` | `discord-in`, `discord` | `discord-webhook`, `discord-bot`, `discord-app` |
+| SendGrid | `sendgrid` | `modcron-nodes-sendgrid` | `sendgrid-send` | `sendgrid-account` |
 
-**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. Try them with accounts of your own and tell us what you find.
+**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. The SendGrid plugin has **not yet been tried against the real SendGrid**: its tests run against a stand-in for its web API, and `api.sendgrid.com` is never called by them. Try them with accounts of your own and tell us what you find.
 
 ## How these plugins are built
 
@@ -26,6 +27,7 @@ mvn verify                      # every plugin, with its tests
 mvn -pl telegram -am verify     # one plugin
 mvn -pl email -am verify        # the Email plugin (its tests start a local test mail server)
 mvn -pl slack -am verify        # the Slack plugin (its tests run against a stand-in for Slack's Web API)
+mvn -pl sendgrid -am verify     # the SendGrid plugin (its tests run against a stand-in for SendGrid's web API)
 ```
 
 `release.sh <folder>` makes a GitHub release of one plugin, tagged `<plugin id>/v<version>` (such as `modcron-nodes-telegram/v0.1.0`), with its jar and its `.sha256` attached. Each plugin has its own version and its own releases; the parent pom is never released.
@@ -358,3 +360,47 @@ The **Channel** defaults to `{{payload.channel}}`, so *Slack In → Slack Send* 
 ### Tests
 
 The tests run against the kit's `FakeService` standing in for Slack's Web API, and `slack.com` is never called. They cover the signature (also Slack's documented example), a stale, future, missing or wrong one, the challenge, repeats, a backed-up flow, allowed channels, other bots and the bot's own messages, posts with blocks and threads, Slack's error codes in words, 429 with `Retry-After`, no resend after a lost connection, each step of an upload, simulation, and that the bot token and signing secret never appear in a log line, an error, an alarm or a payload. The **limit test** runs Slack In with a burst of 1,000 signed events and Slack Send uploading a 12 MiB file, at once, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`). The result must be a result or a refusal in words, never an exit.
+
+## SendGrid
+
+One node type and a service, in the palette category **SendGrid**. The plugin bundles no library besides the kit. It sends an email through [SendGrid](https://sendgrid.com)'s web API (`POST /v3/mail/send`) and is made to feel like Send Email: **the same field names**, so a flow can swap one for the other.
+
+**Not yet tried against the real SendGrid.** The tests run against a stand-in for SendGrid's web API, and `api.sendgrid.com` is never called by them. Try it with an account of your own and tell us what you find.
+
+### The service: SendGrid account (`sendgrid-account`)
+
+In SendGrid, create an API key (Settings, API Keys) with at least the *Mail Send* permission, and verify the address or domain you send from (Settings, Sender Authentication). Under Services, create a **SendGrid account** service. Nodes hold no secret.
+
+| Field | Meaning |
+|---|---|
+| API key | a secret: the key SendGrid shows once, starting with `SG.`. Never in an error, a log line, an alarm, a simulated result or a Modcron message. A new key is used from the next email on, with no reset. |
+| Region | *global* (`https://api.sendgrid.com`) or *EU* (`https://api.eu.sendgrid.com`). A key only works in the region of its account. |
+| Default sender, Default sender name | the From of emails whose node gives none |
+| API server | leave empty; it replaces the region's address only when calls go through a proxy or a gateway of your own |
+
+### SendGrid Send (`sendgrid-send`)
+
+One email per Modcron message. Every field but the account may use `{{path}}`.
+
+| Field | Meaning |
+|---|---|
+| To, Cc, Bcc | as in Send Email: addresses separated by commas or semicolons, or a path to a list of them or to Mail In's `{address, name}`. At most 1000 in all, each address once (SendGrid refuses a repeat). |
+| Subject, Text, HTML | the subject (line breaks become spaces), text and/or HTML (text is sent first, as SendGrid wants) |
+| Attachments, All attachments | names of the Modcron message's attachments, or all of them |
+| From, Reply-To | optional; From defaults to the account's default sender |
+| Header fields | your own, as in Send Email. The fields the node or SendGrid sets itself cannot be set. |
+| Template ID, Template data | optional: a dynamic template (`d-` and 32 letters or digits) and its data, a JSON object written in the field or a path to one in the Modcron message. The template then gives the content, and the subject unless one is given. |
+| Categories | up to 10, one per line, which SendGrid's statistics group emails by |
+| Send at | optional: a date and time with its offset, or Unix seconds; not in the past, at most 72 hours ahead |
+| Largest email (MiB) | 1 to 30, default 25 (Send Email's): the request as it is sent, attachments as base64 (about a third larger than the files) |
+| Result path | default `payload.email` (Send Email's): `{messageId, size}` |
+
+- **Result.** `messageId` is SendGrid's `X-Message-Id`. SendGrid answers 202: it has *taken* the email, which is not yet *delivered*; delivery is in SendGrid's Email Activity.
+- **Attachments are streamed.** The request is JSON with each attachment as base64 text. The node writes it as it is sent: each attachment is read from the Modcron message and encoded block by block into the request, never held whole and never twice, and the request's length is known before the first byte. An email over *Largest email* is refused in words before anything is sent.
+- **Never sent twice.** SendGrid has no way to tell a repeat from a new email. A 429 (SendGrid took nothing) is waited out as `Retry-After` says (at most 60 s a wait) and tried again, and a connection that was never made is tried again; from the moment anything may have reached SendGrid there is one try. A lost connection, a time-out, a 5xx or an answer that cannot be read (too large, broken off) goes to the error output as "the email may have been sent: check SendGrid's Email Activity (or the recipients' mailboxes) before sending it again; it was not sent again". A refusal (4xx) says "nothing was sent".
+- **Refusals in words.** A 400 names every field SendGrid refused, by the node's own label and SendGrid's field in brackets (`To (personalizations.0.to.0.email): Does not contain a valid address.`). A 401 is a refused key (and raises the node's alarm, cleared by the next email SendGrid takes); a 403 is told apart as a sender that is not verified (verify it in Sender Authentication) or an account or key without the right to send.
+- **Simulated** (the UI's preview), the request is built and checked as in a real run, and nothing is sent, not even a call: the result shows the address, the headers (the API key hidden), the body as it would be sent (each attachment by its name, type and size) and its size.
+
+### Tests
+
+The tests run against the kit's `FakeService` standing in for SendGrid's web API, and `sendgrid.com` is never called. They cover the request's fields, the attachments' bytes through base64 (sizes around a block), a dynamic template with its data, a time to send at, every refusal before sending, 400 field by field, 401 and the two kinds of 403 with the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500 and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the API key never appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, each sending an email with a 16 MiB attachment, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and an email over *Largest email*. The result must be a result or a refusal in words, never an exit.
