@@ -9,8 +9,9 @@ Messaging plugins for [Modcron](https://github.com/modcron). Each folder here is
 | Slack | `slack` | `modcron-nodes-slack` | `slack-in`, `slack-send` | `slack-bot` |
 | Discord | `discord` | `modcron-nodes-discord` | `discord-in`, `discord` | `discord-webhook`, `discord-bot`, `discord-app` |
 | SendGrid | `sendgrid` | `modcron-nodes-sendgrid` | `sendgrid-send` | `sendgrid-account` |
+| Twilio | `twilio` | `modcron-nodes-twilio` | `twilio-send`, `twilio-check-signature` | `twilio-account` |
 
-**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. The SendGrid plugin has **not yet been tried against the real SendGrid**: its tests run against a stand-in for its web API, and `api.sendgrid.com` is never called by them. Try them with accounts of your own and tell us what you find.
+**Status: beta.** The Telegram plugin has **not yet been tried against the real Telegram**. Its tests run against a stand-in for the Bot API, and `api.telegram.org` is never called by them. The Email plugin has **not yet been tried against a real mail provider**: its tests run against a local test mail server. The Slack plugin has **not yet been tried against a real Slack workspace**: its tests run against a stand-in for the Web API, and `slack.com` is never called by them. The Discord plugin has **not yet been tried against the real Discord**: its tests run against a stand-in for Discord's API. The SendGrid plugin has **not yet been tried against the real SendGrid**: its tests run against a stand-in for its web API, and `api.sendgrid.com` is never called by them. The Twilio plugin has **not yet been tried against the real Twilio**: its tests run against a stand-in for its web API, and `api.twilio.com` is never called by them. Try them with accounts of your own and tell us what you find.
 
 ## How these plugins are built
 
@@ -28,6 +29,7 @@ mvn -pl telegram -am verify     # one plugin
 mvn -pl email -am verify        # the Email plugin (its tests start a local test mail server)
 mvn -pl slack -am verify        # the Slack plugin (its tests run against a stand-in for Slack's Web API)
 mvn -pl sendgrid -am verify     # the SendGrid plugin (its tests run against a stand-in for SendGrid's web API)
+mvn -pl twilio -am verify       # the Twilio plugin (its tests run against a stand-in for Twilio's web API)
 ```
 
 `release.sh <folder>` makes a GitHub release of one plugin, tagged `<plugin id>/v<version>` (such as `modcron-nodes-telegram/v0.1.0`), with its jar and its `.sha256` attached. Each plugin has its own version and its own releases; the parent pom is never released.
@@ -404,3 +406,84 @@ One email per Modcron message. Every field but the account may use `{{path}}`.
 ### Tests
 
 The tests run against the kit's `FakeService` standing in for SendGrid's web API, and `sendgrid.com` is never called. They cover the request's fields, the attachments' bytes through base64 (sizes around a block), a dynamic template with its data, a time to send at, every refusal before sending, 400 field by field, 401 and the two kinds of 403 with the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500 and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the API key never appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, each sending an email with a 16 MiB attachment, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and an email over *Largest email*. The result must be a result or a refusal in words, never an exit.
+
+## Twilio
+
+Two node types and a service, in the palette category **Twilio**. The plugin bundles no library besides the kit; it needs Node API 0.7 for the example below (HTTP In's `payload.url`). **Twilio Send** sends an SMS or WhatsApp text through [Twilio](https://www.twilio.com)'s web API. **Twilio Check Signature** checks that a request made to an HTTP In node came from Twilio. **The plugin opens no listener of its own**: the standard HTTP In node holds the address.
+
+**Not yet tried against the real Twilio.** The tests run against a stand-in for Twilio's web API, and `api.twilio.com` is never called by them. Try it with an account of your own and tell us what you find.
+
+### The service: Twilio account (`twilio-account`)
+
+Under Services, create a **Twilio account** service with what the Twilio Console shows. Nodes hold no secret.
+
+| Field | Meaning |
+|---|---|
+| Account SID | `AC` and 32 letters or digits. Not a secret. |
+| Auth token | a secret. Twilio Send signs in with it unless an API key is given, and **Twilio Check Signature needs it**: Twilio signs webhooks with the Auth token. A new token is used from the next call on, with no reset. |
+| API key SID, API key secret | optional (`SK…` and its secret, a secret field): Twilio Send signs in with the key instead of the token. A key can be revoked alone, and sending works with a key and no token. Both or neither. A key's secret cannot check webhooks. |
+| Default sender | the From of Twilio messages whose node gives neither From nor a Messaging service |
+| API server | leave empty (`https://api.twilio.com`); a Twilio region's address (such as `https://api.dublin.ie1.twilio.com`) or a proxy or gateway of your own replaces it |
+
+Nothing secret is ever in an error, a log line, an alarm, a simulated result or a Modcron message.
+
+### Twilio Send (`twilio-send`)
+
+One Twilio message per Modcron message. Every field but the account and the channel may use `{{path}}`.
+
+| Field | Meaning |
+|---|---|
+| Channel | *SMS* (default) or *WhatsApp*: with WhatsApp, `whatsapp:` is put in front of To and From when it is not there, so write plain numbers |
+| To | the recipient's number in international form (`+14155550100`; spaces, dashes and brackets are dropped). `{{payload.twilio.from}}` answers a Twilio Check Signature message. One recipient per Twilio message. |
+| From, Messaging service | give one of them: a number of the account, a short code or (SMS, some countries) a sender name of up to 11 letters and digits; or a Messaging service SID (`MG…`). With neither, the account's Default sender. |
+| Body | up to 1600 characters; over 160 (70 with non-Latin letters) Twilio splits it into segments and charges for each |
+| Media URLs | one per line, public http or https addresses Twilio fetches (this node uploads nothing): up to 10, on WhatsApp one. A Body may be left out when there is media. |
+| Status callback URL | an http or https address Twilio calls as the Twilio message's status changes |
+| Result path | default `payload.twilio`: `{sid, status, to, from, messagingServiceSid, numSegments}` |
+
+- **Result.** `sid` is Twilio's (`SM…`) and `status` is normally `queued`: Twilio has *taken* the Twilio message, which is not yet *delivered*. Delivery comes by the Status callback URL, or is in the Twilio Console's Messaging logs.
+- **Never sent twice.** Twilio has no way the plugin relies on to tell a repeat from a new Twilio message. A 429 (Twilio took nothing) is waited out as Twilio asks (at most 60 s a wait) and tried again, and a connection that was never made is tried again; from the moment anything may have reached Twilio there is one try. A lost connection, a time-out, a 5xx, or an answer that cannot be read or has no SID goes to the error output as "the Twilio message may have been sent: check the Messaging logs in the Twilio Console (or the recipient's phone) before sending it again; it was not sent again". A refusal (4xx) says "nothing was sent".
+- **Twilio's error codes in words.** The code and what it means, and what to check, such as `Twilio refused the request (400, error 21211): invalid To phone number: it must be in E.164 form…`, `error 21608): a trial account can only send to verified numbers…`, 21610 (the recipient replied STOP), 21408 (the country is not enabled), 21614, 21606, 63016 (WhatsApp's 24-hour window) and others; a code the plugin does not know is given with Twilio's own text and link. A refused sign-in (401, 20003) or an unknown Account SID (20404) raises the node's alarm, cleared by the next Twilio message Twilio takes.
+- **Checked before sending.** Numbers, the Body's length, media and callback URLs, From together with a Messaging service, and the channel are refused in words before anything is sent.
+- **Simulated** (the UI's preview), the request is built and checked as in a real run, and nothing is sent, not even a call: the result shows the address, the headers (the credentials hidden) and the form fields as they would be sent.
+
+### Twilio Check Signature (`twilio-check-signature`)
+
+Put it right after an **HTTP In** node (the standard one; it holds the address and its listener). In the Twilio Console, give Twilio that address: for incoming Twilio messages, the number's or the Messaging service's webhook (*A message comes in*); for delivery news, a Twilio message's Status callback URL. The address is `https://<your server>/hooks/<namespace id><path>` for the standard listener, and the server must be reachable from the internet.
+
+| Field | Meaning |
+|---|---|
+| Account | a Twilio account service **with an Auth token** |
+| URL | the address Twilio called, exactly as set in the Twilio Console (scheme, host, port, path, query). Default `{{payload.url}}`. Behind a reverse proxy HTTP In sees the proxy's address for the server, not Twilio's: write the public address here. |
+| Signature | default `{{payload.headers.x-twilio-signature}}` |
+| Body path | default `payload.body`: the form text HTTP In puts there. Missing or empty is a request with no form (a GET: its fields are in the URL). |
+| Result path | default `payload.twilio` |
+
+The signature is Twilio's documented one: HMAC-SHA1, with the Auth token, of the URL followed by each form field's name and value (fields sorted by name, values of a repeated name sorted too), compared as base64 in constant time. The URL is also tried with the standard port written out or left out, as a proxy may add or drop it.
+
+- **`out`** gets the Modcron message with `payload.twilio` written: `{valid: true, kind: "message" | "status", channel: "sms" | "whatsapp", messageSid, accountSid, messagingServiceSid, from, to, body, numMedia, media: [{url, contentType}], profileName, waId, status, errorCode, params}` (what is not in the request is left out), and `params` holds every field Twilio sent, as sent (a repeated one as a list). The rest of the Modcron message, HTTP In's request included, is kept.
+- **`refused`** gets the Modcron message with `payload.twilio` = `{valid: false, refused: "<why, in words>"}`: no `X-Twilio-Signature` header; a signature that does not match (the words say what to check: the exact URL, the Auth token of the account Twilio sends for, a proxy changing the body); a body that is not form fields, over 1 MiB, or with more than 1000 fields; or a JSON body (Twilio's JSON webhooks are signed another way, which this node does not check). The first five refusals, and then every 100th, are written to the node log with a count.
+- **A mistake in the flow is an error, not a refusal**: an account without an Auth token (an API key's secret cannot check webhooks), or no URL.
+- **Repeats.** Twilio's signature has no time in it, so a request someone recorded can be played again. Use `messageSid` to drop one the flow has seen.
+- **Simulated**, it works as in a real run: checking changes nothing outside Modcron.
+
+#### An example flow: answering a text
+
+```
+HTTP In ──▶ Twilio Check Signature ──out──▶ (your logic) ──▶ HTTP Reply
+  POST /twilio/sms        │                  Twilio Send? or none     status 200
+  wait for the flow       └─refused──▶ HTTP Reply, status 403
+```
+
+1. **HTTP In**: method POST, path `/twilio/sms`, *Reply* set to wait for the flow, so a node later in the flow answers Twilio.
+2. **Twilio Check Signature**: the account, and the URL if a proxy is in front.
+3. From `out`: anything, such as a Switch on `{{payload.twilio.body}}` or a **Twilio Send** with *To* `{{payload.twilio.from}}` for a reply (set the same *Channel* as the one that came in: `payload.twilio.channel`). Drop a request whose `payload.twilio.messageSid` the flow has seen.
+4. **HTTP Reply** at the end of that branch: status `200`, header `Content-Type: text/xml`, body `<Response></Response>` (an empty TwiML document: Twilio sends nothing back). To answer in the same breath instead of with Twilio Send, put TwiML in the body: `<Response><Message>Thanks!</Message></Response>`.
+5. From `refused`: a second **HTTP Reply**, status `403`, body empty (or `Forbidden`), so a stranger learns nothing. The reason is in `payload.twilio.refused` for a log or an alarm.
+
+Twilio waits about 15 seconds for the answer, so keep the branch between HTTP In and HTTP Reply short; Twilio Send there is one call.
+
+### Tests
+
+The tests run against the kit's `FakeService` standing in for Twilio's web API, and `twilio.com` is never called; no credential in them is real. They cover the request's form fields and sign-in (token, and API key), the SMS and WhatsApp channels, media and the status callback, every refusal before sending, Twilio's error codes in words with and without the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500, a 503, an answer that cannot be read or has no SID, and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the token, the key secret and the sign-in header never appear in a log line, an error, an alarm or a payload. Signatures are worked out in the tests, with plain `javax.crypto`, from the steps in Twilio's documentation (also Twilio's documented example): shapes with repeated, unsorted and empty fields, a wrong token, URL, field or signature, the standard port written out or left out, a GET, a JSON body, a form over the limits, a changed token. The **limit test** runs, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), two Twilio Send nodes sending the largest Twilio message (1600 characters of four-byte letters, ten 2000-character media URLs), two Twilio Check Signature nodes checking the largest form (1 MiB), and two Sends whose answer is larger than a node reads, at once. The result must be a result or a refusal in words, never an exit.
+

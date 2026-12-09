@@ -179,3 +179,29 @@ instead. _Avoid_: defer, acknowledge (alone).
 **Send at** — The time SendGrid should send an email: not in the past, at most 72 hours ahead. Empty sends at once. _Avoid_: schedule, delay.
 
 **May have been sent** — What a failed SendGrid call says once the email may have reached SendGrid and no clear answer came (a lost connection, a time-out, a 5xx): check before sending it again, as the node never does. A refusal (4xx) and an unreachable server say "nothing was sent". _Avoid_: failed (for this case), try again.
+
+## Twilio
+
+**Account (Twilio)** — A Twilio account, held by a Twilio account service (`twilio-account`): its Account SID, its Auth token or an API key with its secret, a default sender and optionally an API server. Nodes name the service and hold no secret. _Avoid_: client, subaccount (a subaccount is another account with its own Account SID and Auth token).
+
+**API key** — A Twilio API key: its SID (`SK…`) and its secret. Twilio Send signs in with it when the account service has one, else with the Auth token. It cannot check webhooks. _Avoid_: token, password.
+
+**Auth token** — The secret of a Twilio account. Twilio Send signs in with it (without an API key), and it is what Twilio signs webhooks with, so Twilio Check Signature needs it. Never in an error, a log line, an alarm, a simulated result or a payload. _Avoid_: API key, password.
+
+**Channel** — How a Twilio message travels: SMS or WhatsApp. With WhatsApp, `whatsapp:` is put in front of To and From when it is not there. _Avoid_: type, medium.
+
+**Check Signature** — Twilio Check Signature: it checks the `X-Twilio-Signature` of a request made to an HTTP In node, and sends it on as valid (`out`) or not (`refused`). It opens no listener of its own. _Avoid_: validate webhook, verify.
+
+**Default sender (Twilio)** — The From of a Twilio message whose node gives neither From nor a Messaging service, held by the account. _Avoid_: from number (for the service's field).
+
+**Messaging service** — A Twilio Messaging service (`MG…`): it picks the sender of a Twilio message from its pool. Given instead of From, never with it.
+
+**May have been sent (Twilio)** — What a failed Twilio call says once the Twilio message may have reached Twilio and no clear answer came (a lost connection, a time-out, a 5xx, an answer that cannot be read): check Twilio's Messaging logs before sending it again, as the node never does. A refusal (4xx) and an unreachable server say "nothing was sent". _Avoid_: failed (for this case), try again.
+
+**Queued** — Twilio has taken a Twilio message (status 201, with its SID) and will send it. It is not yet delivered: how it goes on is told by the Status callback URL, or is in the Messaging logs. _Avoid_: sent (for what Twilio answered), delivered.
+
+**Refused (Check Signature)** — A request whose signature is missing, does not match, or whose body is not Twilio's form. It leaves by `refused` with the reason in words at the result path. The node log counts it. _Avoid_: rejected, invalid (for the output).
+
+**Status callback URL** — An address Twilio calls each time a Twilio message's status changes. It is taken by an HTTP In node and checked by Twilio Check Signature, which calls such a request `kind: status`.
+
+**Twilio message** — One SMS or WhatsApp text, with a SID (`SM…`, or `MM…` with media) unique in its account. Help texts say "Twilio message" in full. _Avoid_: a bare "message", text (alone), SMS (for both channels).
