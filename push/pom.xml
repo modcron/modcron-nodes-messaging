@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-push</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>Modcron Push nodes</name>
   <description>Push node for Modcron: Push sends a notification through Pushover, ntfy or Gotify (title, text, priority, a link, and an attachment where the service takes one).</description>
 
