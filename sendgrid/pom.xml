@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-sendgrid</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>Modcron SendGrid nodes</name>
   <description>SendGrid node for Modcron: SendGrid Send (an email through SendGrid's web API: recipients, text and HTML, attachments streamed into the request, dynamic templates, categories, scheduled sending).</description>
 
