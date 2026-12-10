@@ -15,7 +15,7 @@
 
   <properties>
     <!-- The Node API this plugin compiles against. -->
-    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+    <modcron.node-api.version>0.8.0</modcron.node-api.version>
   </properties>
 
   <dependencies>
