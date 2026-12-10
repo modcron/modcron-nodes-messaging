@@ -9,7 +9,7 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-twilio</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>Modcron Twilio nodes</name>
   <description>Twilio nodes for Modcron: Twilio Send (an SMS or WhatsApp message through Twilio's web API) and Twilio Check Signature (checks that a webhook came from Twilio).</description>
 
