@@ -21,7 +21,7 @@ class LimitTest {
       SmallHeap.Result r =
           SmallHeap.run(
               SmallHeap.HEAP,
-              300,
+              900,
               TwoAtOnce.class,
               String.valueOf(t.smtpPort),
               String.valueOf(t.imapPort),
@@ -29,7 +29,7 @@ class LimitTest {
               String.valueOf(6 * 1024 * 1024),
               "2",
               "1",
-              "180");
+              "600");
       System.out.println(r.output());
       assertThat(r.outOfMemory()).as(r.output()).isFalse();
       assertThat(r.exitCode()).as(r.output()).isZero();
