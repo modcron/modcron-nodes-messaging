@@ -25,7 +25,7 @@ public record TelegramBot(
             required = true,
             help =
                 "The token @BotFather gave when the bot was made, such as 123456789:AAF... Kept"
-                    + " in the secrets store; never shown again, never written to a log line, an"
+                    + " in the server's encrypted secrets file; never shown again, never written to a log line, an"
                     + " error or a Modcron message. The nodes check it when they start (with"
                     + " Telegram's getMe) and write the bot's @username to the node log. A new"
                     + " token (after /revoke) is used from the next poll or message on, with no"

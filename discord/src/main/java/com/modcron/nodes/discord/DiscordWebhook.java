@@ -30,7 +30,7 @@ public record DiscordWebhook(
             help =
                 "The whole URL Discord shows with Copy Webhook URL, such as"
                     + " https://discord.com/api/webhooks/123456789012345678/abc... It holds the"
-                    + " webhook's token, so it is kept in the secrets store; never shown again,"
+                    + " webhook's token, so it is kept in the server's encrypted secrets file; never shown again,"
                     + " never written to a log line, an error or a Modcron message.")
         String url) {
 

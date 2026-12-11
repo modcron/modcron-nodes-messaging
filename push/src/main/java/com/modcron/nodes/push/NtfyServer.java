@@ -35,7 +35,7 @@ public record NtfyServer(
             kind = FieldKind.SECRET,
             help =
                 "Optional. An ntfy access token (it starts with tk_) when the topic needs sign-in. Use this"
-                    + " or a user and password, not both. Kept in the secrets store; never shown again,"
+                    + " or a user and password, not both. Kept in the server's encrypted secrets file; never shown again,"
                     + " never written to a log line, an error, a simulated result or a Modcron message.")
         String accessToken,
     @Field(label = "User", help = "Optional. A user name for a topic that needs sign-in; with Password.")
@@ -43,7 +43,7 @@ public record NtfyServer(
     @Field(
             label = "Password",
             kind = FieldKind.SECRET,
-            help = "Optional. The user's password. Kept in the secrets store like the token.")
+            help = "Optional. The user's password. Kept in the server's encrypted secrets file like the token.")
         String password) {
 
   /** The public ntfy server. */

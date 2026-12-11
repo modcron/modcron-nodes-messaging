@@ -28,7 +28,8 @@ public record DiscordApp(
             help =
                 "The application's public key from General Information in the Developer Portal:"
                     + " 64 letters and digits (0-9, a-f). Discord In answers only requests signed"
-                    + " with it. Kept in the secrets store like any other value here.")
+                    + " with it. Kept in the server's encrypted secrets file like any other value"
+                    + " here.")
         String publicKey,
     @Field(
             label = "Application ID",

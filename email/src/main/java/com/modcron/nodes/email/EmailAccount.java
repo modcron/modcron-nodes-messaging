@@ -83,7 +83,7 @@ public record EmailAccount(
             kind = FieldKind.SECRET,
             help =
                 "The password, or an app password where the provider asks for one (accounts with"
-                    + " two-step sign-in). Kept in the secrets store; never shown again, never"
+                    + " two-step sign-in). Kept in the server's encrypted secrets file; never shown again, never"
                     + " written to a log line, an alarm, an error or a Modcron message. A new"
                     + " password is used from the next connection on.")
         String password,

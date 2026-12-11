@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
     name = "Twilio account",
     description =
         "A Twilio account to send Twilio messages through and to check webhooks against: its Account SID, and"
-            + " its Auth token or an API key with its secret (both are kept in the secrets store). Twilio"
+            + " its Auth token or an API key with its secret (both are kept in the server's encrypted secrets file). Twilio"
             + " Send signs in with the API key when one is given, else with the Auth token. Twilio Check"
             + " Signature needs the Auth token: Twilio signs its webhooks with it, and an API key's secret"
             + " cannot check them.",
@@ -36,7 +36,7 @@ public record TwilioAccount(
             help =
                 "The account's Auth token from the Twilio Console. It signs in Twilio Send (when no API key"
                     + " is given) and it is what Twilio Check Signature checks webhooks with. Kept in the"
-                    + " secrets store; never shown again, never written to a log line, an error, a"
+                    + " server's encrypted secrets file; never shown again, never written to a log line, an error, a"
                     + " simulated result or a Modcron message. A new token is used from the next call on,"
                     + " with no reset.")
         String authToken,
@@ -51,7 +51,7 @@ public record TwilioAccount(
             label = "API key secret",
             kind = FieldKind.SECRET,
             help =
-                "The secret Twilio showed once when it made the API key. Kept in the secrets store, never"
+                "The secret Twilio showed once when it made the API key. Kept in the server's encrypted secrets file, never"
                     + " shown again. It cannot check webhooks: that needs the Auth token.")
         String apiKeySecret,
     @Field(

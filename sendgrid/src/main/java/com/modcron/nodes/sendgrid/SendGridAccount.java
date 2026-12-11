@@ -25,7 +25,7 @@ public record SendGridAccount(
             required = true,
             help =
                 "An API key from SendGrid (Settings, API Keys). It starts with SG. and needs at least"
-                    + " the Mail Send permission. Kept in the secrets store; never shown again, never"
+                    + " the Mail Send permission. Kept in the server's encrypted secrets file; never shown again, never"
                     + " written to a log line, an error, a simulated result or a Modcron message. A new"
                     + " key is used from the next email on, with no reset.")
         String apiKey,

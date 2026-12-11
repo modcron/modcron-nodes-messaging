@@ -24,7 +24,7 @@ public record PushoverAccount(
             required = true,
             help =
                 "The API token of your Pushover application (30 letters and digits). Kept in the"
-                    + " secrets store; never shown again, never written to a log line, an error, a"
+                    + " server's encrypted secrets file; never shown again, never written to a log line, an error, a"
                     + " simulated result or a Modcron message. A new token is used from the next push on.")
         String appToken,
     @Field(
@@ -33,7 +33,7 @@ public record PushoverAccount(
             required = true,
             help =
                 "The key of the user (or delivery group) that receives the pushes: 30 letters and"
-                    + " digits, shown on the Pushover home page. Kept in the secrets store like the token.")
+                    + " digits, shown on the Pushover home page. Kept in the server's encrypted secrets file like the token.")
         String userKey,
     @Field(
             label = "Device",

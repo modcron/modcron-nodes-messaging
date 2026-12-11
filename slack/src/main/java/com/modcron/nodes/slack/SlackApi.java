@@ -94,7 +94,7 @@ final class SlackApi implements AutoCloseable {
 
   /**
    * The service's settings as they are now: the server fills in its secret fields at each call, so
-   * a token changed in the secrets store (which restarts no node) is seen here at once.
+   * a token changed in the server's encrypted secrets file (which restarts no node) is seen here at once.
    *
    * @throws NodeError in words if there is no such service
    */

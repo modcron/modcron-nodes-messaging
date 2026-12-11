@@ -22,7 +22,7 @@ public record DiscordBot(
             required = true,
             help =
                 "The bot's token from the Developer Portal (Bot, Reset Token). Kept in the"
-                    + " secrets store; never shown again, never written to a log line, an error"
+                    + " server's encrypted secrets file; never shown again, never written to a log line, an error"
                     + " or a Modcron message. A new token is used from the next send on, with no"
                     + " reset.")
         String token,

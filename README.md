@@ -46,7 +46,7 @@ Make a bot with [@BotFather](https://t.me/BotFather) in Telegram and copy its to
 
 | Field | Meaning |
 |---|---|
-| Bot token | the token @BotFather gave (`123456789:AAF…`). A secret field: kept in the secrets store, never shown again, never written to a log line, an error or a Modcron message. Telegram puts the token in the address of every call (`/bot<token>/sendMessage`), so the kit blanks it wherever it writes an address. |
+| Bot token | the token @BotFather gave (`123456789:AAF…`). A secret field: kept in the server's encrypted secrets file, never shown again, never written to a log line, an error or a Modcron message. Telegram puts the token in the address of every call (`/bot<token>/sendMessage`), so the kit blanks it wherever it writes an address. |
 | Bot API server | `https://api.telegram.org` unless you run a [Bot API server](https://github.com/tdlib/telegram-bot-api) of your own |
 
 Each node checks the token with `getMe` when it starts, and writes the bot's `@username` to the node log. A node in the UI's preview does this too, because `getMe` changes nothing. A refused token raises the node's alarm.
@@ -190,7 +190,7 @@ Email nodes are refused at deploy, in words naming the copy.
 | IMAP server, IMAP security, IMAP port | where Mail In reads mail: `imap.example.com`; TLS (993, the default), STARTTLS (143) or none (143). Empty port: the usual one for the security. Leave the server empty for an account that only sends. |
 | SMTP server, SMTP security, SMTP port | where Send Email sends: `smtp.example.com`; STARTTLS (587, the default), TLS (465) or none (25). Leave the server empty for an account that only reads. |
 | User | who to sign in as, often the address itself. Empty: no sign-in (a relay that takes mail without one). |
-| Password | the password, or an app password where the provider asks for one. A secret field: kept in the secrets store, never shown again, never written to a log line, an alarm, an error or a Modcron message. |
+| Password | the password, or an app password where the provider asks for one. A secret field: kept in the server's encrypted secrets file, never shown again, never written to a log line, an alarm, an error or a Modcron message. |
 | From address, From name | what Send Email sends from unless a node says otherwise. Empty: the user, when it is an address. |
 | Don't check the server's certificate | off by default. On: TLS takes any certificate (self-signed, expired, another name), for a server on a network you trust whose certificate cannot go in `modcron.tls.extra-certificates`. The draft check and each node's log say so. |
 
@@ -309,7 +309,7 @@ Create a Slack app at [api.slack.com/apps](https://api.slack.com/apps), give it 
 
 | Field | Meaning |
 |---|---|
-| Bot token | the *Bot User OAuth Token* (`xoxb-…`). A secret field: kept in the secrets store, never shown again, never written to a log line, an alarm, an error or a Modcron message. |
+| Bot token | the *Bot User OAuth Token* (`xoxb-…`). A secret field: kept in the server's encrypted secrets file, never shown again, never written to a log line, an alarm, an error or a Modcron message. |
 | Signing secret | the app's *Signing Secret* from *Basic Information*. Secret too. Only Slack In needs it; leave it empty for a service used only by Slack Send. |
 | Web API server | `https://slack.com/api`, unless calls go through a gateway of your own |
 
@@ -503,7 +503,7 @@ One node type and three services, in the palette category **Push**. The plugin b
 | ntfy (`ntfy-server`) | *Server* (`https://ntfy.sh` or your own, a path prefix is allowed), *Topic* (letters, digits, `_`, `-`), *Access token* (secret, optional) or *User* and *Password* (secret, optional): one of the two, never both |
 | Gotify (`gotify-server`) | *Server* (your own, a path prefix is allowed), *App token* (secret; the token of an application, not of a client) |
 
-Every secret is kept in the secrets store and never appears in an error, a log line, an alarm, a simulated result or a Modcron message. A changed secret is used from the next push on, with no reset.
+Every secret is kept in the server's encrypted secrets file and never appears in an error, a log line, an alarm, a simulated result or a Modcron message. A changed secret is used from the next push on, with no reset.
 
 ### Push (`push`)
 

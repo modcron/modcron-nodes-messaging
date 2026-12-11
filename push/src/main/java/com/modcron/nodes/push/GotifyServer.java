@@ -27,7 +27,7 @@ public record GotifyServer(
             kind = FieldKind.SECRET,
             required = true,
             help =
-                "The token of a Gotify application (not a client token). Kept in the secrets store;"
+                "The token of a Gotify application (not a client token). Kept in the server's encrypted secrets file;"
                     + " never shown again, never written to a log line, an error, a simulated result or a"
                     + " Modcron message.")
         String appToken) {

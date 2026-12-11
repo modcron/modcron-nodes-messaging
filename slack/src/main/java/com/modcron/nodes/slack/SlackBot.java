@@ -26,8 +26,8 @@ public record SlackBot(
             required = true,
             help =
                 "The app's Bot User OAuth Token (it starts with xoxb-), from the app's page"
-                    + " under OAuth & Permissions at api.slack.com/apps. Kept in the secrets"
-                    + " store; never shown again, never written to a log line, an error or a"
+                    + " under OAuth & Permissions at api.slack.com/apps. Kept in the server's encrypted"
+                    + " secrets file; never shown again, never written to a log line, an error or a"
                     + " Modcron message. The nodes check it when they start (with Slack's"
                     + " auth.test) and write the bot's name and workspace to the node log. A new"
                     + " token (after a reinstall) is used from the next call on, with no reset.")
@@ -39,7 +39,7 @@ public record SlackBot(
                 "The app's Signing Secret, from its Basic Information page. Only Slack In needs"
                     + " it: it checks the signature on every request and refuses any that Slack"
                     + " did not sign. Leave it empty on a service used only by Slack Send. Kept"
-                    + " in the secrets store; never shown again, never written to a log line, an"
+                    + " in the server's encrypted secrets file; never shown again, never written to a log line, an"
                     + " error or a Modcron message.")
         String signingSecret,
     @Field(
