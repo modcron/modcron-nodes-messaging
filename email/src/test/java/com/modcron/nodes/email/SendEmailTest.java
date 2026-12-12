@@ -276,4 +276,36 @@ class SendEmailTest {
             "largestEmailMib: From 1 to 128 MiB.",
             "resultPath: Not a valid path.");
   }
+
+  @Test
+  void aRefusedSignInIsSaidAgainstTheServiceAndAGoodConnectClearsIt() throws Exception {
+    EmailAccount wrong =
+        new EmailAccount(null, null, null, "127.0.0.1", "none", t.smtpPort, TestMail.ADA, "Wrong-Pw-0815", null, null, false);
+    try (NodeHarness h = NodeHarness.of(SendEmail.class).config(send()).service("mail", wrong).start()) {
+      h.send(h.message("{}"));
+      h.nextError();
+      assertThat(h.serviceStatus("mail")).isPresent();
+      assertThat(h.serviceStatus("mail").get().text()).contains("refused the sign-in");
+      assertThat(h.serviceReports().toString()).doesNotContain("Wrong-Pw-0815");
+    }
+    try (NodeHarness h = node(send()).start()) {
+      h.send(h.message("{}"));
+      h.next("out");
+      assertThat(h.serviceStatus("mail")).isEmpty();
+      assertThat(h.serviceReports()).noneMatch(r -> r.health() != com.modcron.node.ServiceHealth.OK);
+    }
+  }
+
+  @Test
+  void aRefusedRecipientSaysNothingAgainstTheService() throws Exception {
+    try (FakeSmtp f = new FakeSmtp()) {
+      f.refuse = java.util.Set.of("bob@example.com");
+      try (NodeHarness h = fake(f, send()).start()) {
+        h.send(h.message("{}"));
+        h.nextError(); // every recipient refused: the message's error
+        assertThat(h.serviceStatus("mail")).isEmpty();
+        assertThat(h.serviceReports()).noneMatch(r -> r.health() != com.modcron.node.ServiceHealth.OK);
+      }
+    }
+  }
 }

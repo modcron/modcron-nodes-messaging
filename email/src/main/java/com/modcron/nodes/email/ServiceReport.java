@@ -32,16 +32,9 @@ final class ServiceReport {
     }
   }
 
-  /** Tests only: sees each thing said, as {@code service, health, words}, besides the host. */
-  static volatile java.util.function.Consumer<String[]> tap;
-
   private static void say(NodeHost<?> host, String service, ServiceHealth health, String words) {
     if (service == null || service.isBlank()) {
       return;
-    }
-    java.util.function.Consumer<String[]> seen = tap;
-    if (seen != null) {
-      seen.accept(new String[] {service.strip(), health.name(), words});
     }
     try {
       host.serviceStatus(service.strip(), health, words);
