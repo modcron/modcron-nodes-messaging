@@ -278,7 +278,7 @@ class SendEmailTest {
   }
 
   @Test
-  void aRefusedSignInIsSaidAgainstTheServiceAndAGoodConnectClearsIt() throws Exception {
+  void aRefusedSignInIsSaidAgainstTheServiceAndAGoodSendSaysNothingBad() throws Exception {
     EmailAccount wrong =
         new EmailAccount(null, null, null, "127.0.0.1", "none", t.smtpPort, TestMail.ADA, "Wrong-Pw-0815", null, null, false);
     try (NodeHarness h = NodeHarness.of(SendEmail.class).config(send()).service("mail", wrong).start()) {
