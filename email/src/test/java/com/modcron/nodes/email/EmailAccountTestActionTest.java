@@ -161,10 +161,12 @@ class EmailAccountTestActionTest {
     var a = account(smtp, imap, FakeMailServer.USER, FakeMailServer.PASSWORD, true);
     var h = new EmailActionHost(a, null); // no trusted authority holds the stand-in's certificate
     assertThat(new EmailAccountActions().skipsTlsChecks(a)).isTrue();
-    assertThat(run(h).text())
+    ActionAnswer answer = run(h);
+    assertThat(answer.text())
         .isEqualTo(
             "Sending: connected to fake.example, signed in as anna. Receiving: signed in as anna,"
                 + " INBOX has 42 messages.");
+    assertNoSecret(answer, h);
     assertNothingSentOrChanged(smtp, imap);
   }
 
