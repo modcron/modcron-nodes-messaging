@@ -61,6 +61,11 @@ class EmailAccountTestActionTest {
 
   private static EmailAccount account(
       FakeMailServer smtp, FakeMailServer imap, String user, String password) {
+    return account(smtp, imap, user, password, false);
+  }
+
+  private static EmailAccount account(
+      FakeMailServer smtp, FakeMailServer imap, String user, String password, boolean skip) {
     return new EmailAccount(
         imap == null ? "" : "127.0.0.1",
         imap == null ? null : name(imap.security),
@@ -72,7 +77,7 @@ class EmailAccountTestActionTest {
         password,
         null,
         null,
-        false);
+        skip);
   }
 
   private EmailActionHost host(EmailAccount a) {
@@ -150,15 +155,46 @@ class EmailAccountTestActionTest {
   }
 
   @Test
-  void anAccountSetNotToCheckCertificatesSaysTheTestCannotYet() throws Exception {
+  void anAccountSetNotToCheckCertificatesPassesAgainstASelfSignedServer() throws Exception {
     var smtp = smtp(Security.IMPLICIT_TLS);
-    var a = account(smtp, null, FakeMailServer.USER, FakeMailServer.PASSWORD);
-    a =
-        new EmailAccount(
-            a.imapHost(), a.imapSecurity(), a.imapPort(), a.smtpHost(), a.smtpSecurity(),
-            a.smtpPort(), a.user(), a.password(), null, null, true);
-    assertThat(run(host(a)).text()).contains("not to check the server's certificate");
+    var imap = imap(Security.STARTTLS);
+    var a = account(smtp, imap, FakeMailServer.USER, FakeMailServer.PASSWORD, true);
+    var h = new EmailActionHost(a, null); // no trusted authority holds the stand-in's certificate
+    assertThat(new EmailAccountActions().skipsTlsChecks(a)).isTrue();
+    assertThat(run(h).text())
+        .isEqualTo(
+            "Sending: connected to fake.example, signed in as anna. Receiving: signed in as anna,"
+                + " INBOX has 42 messages.");
+    assertNothingSentOrChanged(smtp, imap);
+  }
+
+  @Test
+  void aCheckingAccountStillFailsAgainstTheSameServer() throws Exception {
+    var smtp = smtp(Security.IMPLICIT_TLS);
+    var a = account(smtp, null, FakeMailServer.USER, FakeMailServer.PASSWORD, false);
+    assertThat(new EmailAccountActions().skipsTlsChecks(a)).isFalse();
+    assertThat(run(new EmailActionHost(a, null)).text())
+        .contains("certificate this server does not trust");
     assertThat(smtp.commands).isEmpty();
+  }
+
+  @Test
+  void bothSidesSilentAnswerInWordsWellBeforeTheActionLimit() throws Exception {
+    var smtp = smtp(Security.PLAIN);
+    var imap = imap(Security.PLAIN);
+    smtp.behaviour = Behaviour.SILENT;
+    imap.behaviour = Behaviour.SILENT;
+    long t0 = System.nanoTime();
+    ActionAnswer a =
+        new EmailAccountActions(Duration.ofMillis(600))
+            .test(host(account(smtp, imap, "anna", "pw")));
+    assertThat(a.text())
+        .startsWith("Sending: the server at ")
+        .contains(" did not answer in time")
+        .contains("Receiving: the server at ");
+    assertThat(Duration.ofNanos(System.nanoTime() - t0)).isLessThan(Duration.ofSeconds(4));
+    // the real limit for the two sides together stays under the action's 30 seconds
+    assertThat(EmailAccountActions.TIMEOUT.multipliedBy(2)).isLessThan(Duration.ofSeconds(30));
   }
 
   // ---------------------------------------------------------------- SMTP

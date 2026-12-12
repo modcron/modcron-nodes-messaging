@@ -5,6 +5,8 @@ import com.modcron.node.ActionAnswer;
 import com.modcron.node.ControlAction;
 import com.modcron.node.NodeError;
 import com.modcron.node.ServiceActionHost;
+import com.modcron.node.ServiceTlsChecks;
+import com.modcron.node.TlsTrust;
 import java.time.Duration;
 import javax.net.ssl.SSLSocketFactory;
 
@@ -15,9 +17,12 @@ import javax.net.ssl.SSLSocketFactory;
  * a failing side is said in words and the other side's result still shows. The password is never
  * put in an answer or a log line.
  */
-public final class EmailAccountActions {
-  /** The most time one side's check may take. */
-  static final Duration TIMEOUT = Duration.ofSeconds(20);
+public final class EmailAccountActions implements ServiceTlsChecks<EmailAccount> {
+  /**
+   * The most time one side's check may take. The server stops an action at 30 seconds, so two
+   * sides that both go silent still answer in words, well before that.
+   */
+  static final Duration TIMEOUT = Duration.ofSeconds(12);
 
   private final Duration timeout;
 
@@ -29,6 +34,11 @@ public final class EmailAccountActions {
   /** For tests: another time limit for each side. */
   EmailAccountActions(Duration timeout) {
     this.timeout = timeout;
+  }
+
+  @Override
+  public boolean skipsTlsChecks(EmailAccount settings) {
+    return !settings.checksCertificates();
   }
 
   @ControlAction(
@@ -64,7 +74,7 @@ public final class EmailAccountActions {
         if (server.encrypted()) {
           tls = tlsFactory(host, account);
         }
-        answer.append(MailChecks.smtp(server, user, password, tls, timeout).words());
+        answer.append(MailChecks.smtp(server, user, password, tls, account.checksCertificates(), timeout).words());
       } catch (NodeError e) {
         answer.append(e.getMessage());
       }
@@ -80,7 +90,7 @@ public final class EmailAccountActions {
         if (server.encrypted()) {
           tls = tls != null ? tls : tlsFactory(host, account);
         }
-        answer.append(MailChecks.imap(server, user, password, tls, timeout).words());
+        answer.append(MailChecks.imap(server, user, password, tls, account.checksCertificates(), timeout).words());
       } catch (NodeError e) {
         answer.append(e.getMessage());
       }
@@ -90,16 +100,9 @@ public final class EmailAccountActions {
     return ActionAnswer.text(answer.toString());
   }
 
-  /** The server's own TLS: its trusted authorities, as its HTTP calls have them. */
+  /** The server's own TLS, checking certificates unless the account says not to. */
   private static SSLSocketFactory tlsFactory(
       ServiceActionHost<EmailAccount> host, EmailAccount account) throws NodeError {
-    if (!account.checksCertificates()) {
-      throw new NodeError(
-          "this account is set not to check the server's certificate, which \"Test\" cannot do yet,"
-              + " so this side was not tried");
-    }
-    try (java.net.http.HttpClient client = host.httpClient().build()) {
-      return client.sslContext().getSocketFactory();
-    }
+    return host.tlsSocketFactory(account.checksCertificates() ? TlsTrust.VERIFIED : TlsTrust.UNVERIFIED);
   }
 }

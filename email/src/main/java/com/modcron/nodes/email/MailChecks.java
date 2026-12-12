@@ -40,11 +40,12 @@ final class MailChecks {
       String user,
       String password,
       SSLSocketFactory tls,
+      boolean checkNames,
       Duration total) {
     String where = server.host() + ":" + server.port();
     try (Dialogue d = new Dialogue(server.host(), server.port(), total)) {
       if (server.tls()) {
-        d.secure(tls);
+        d.secure(tls, checkNames);
       }
       Reply greeting = smtpReply(d);
       if (greeting.code != 220) {
@@ -70,7 +71,7 @@ final class MailChecks {
           return fail(
               "the server at " + where + " refused STARTTLS" + said(go.text(), password));
         }
-        d.secure(tls);
+        d.secure(tls, checkNames);
         ehlo = ehlo(d);
         if (ehlo.code != 250) {
           return fail(
@@ -198,11 +199,12 @@ final class MailChecks {
       String user,
       String password,
       SSLSocketFactory tls,
+      boolean checkNames,
       Duration total) {
     String where = server.host() + ":" + server.port();
     try (Dialogue d = new Dialogue(server.host(), server.port(), total)) {
       if (server.tls()) {
-        d.secure(tls);
+        d.secure(tls, checkNames);
       }
       String greeting = d.readLine();
       String g = greeting.toUpperCase(Locale.ROOT);
@@ -227,7 +229,7 @@ final class MailChecks {
         if (!go.ok) {
           return fail("the server at " + where + " refused STARTTLS" + said(go.text, password));
         }
-        d.secure(tls);
+        d.secure(tls, checkNames);
         caps = imapCommand(d, "a3", "CAPABILITY");
       }
       if (user.isEmpty() && !preAuthenticated) {

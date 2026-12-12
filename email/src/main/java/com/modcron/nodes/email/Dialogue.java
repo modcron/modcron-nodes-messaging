@@ -90,12 +90,15 @@ final class Dialogue implements AutoCloseable {
     return Math.min(ms, Integer.MAX_VALUE);
   }
 
-  /** Speaks TLS on the open connection (from its start, or after STARTTLS), checking the name. */
-  void secure(SSLSocketFactory factory) throws IOException {
+  /** Speaks TLS on the open connection (from its start, or after STARTTLS); {@code checkName}
+   * checks that the certificate is for the host (off only for an account set not to check). */
+  void secure(SSLSocketFactory factory, boolean checkName) throws IOException {
     SSLSocket tls = (SSLSocket) factory.createSocket(socket, host, port, true);
-    SSLParameters p = tls.getSSLParameters();
-    p.setEndpointIdentificationAlgorithm("HTTPS");
-    tls.setSSLParameters(p);
+    if (checkName) {
+      SSLParameters p = tls.getSSLParameters();
+      p.setEndpointIdentificationAlgorithm("HTTPS");
+      tls.setSSLParameters(p);
+    }
     this.socket = tls;
     try {
       tls.setSoTimeout((int) remainingMillis());
