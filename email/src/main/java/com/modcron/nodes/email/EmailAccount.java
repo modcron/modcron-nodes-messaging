@@ -22,7 +22,8 @@ import com.modcron.node.ServiceView;
             + " IMAP server, the SMTP server or both. Accounts at Gmail and Outlook that need"
             + " signing in through Google or Microsoft have plugins of their own; an app password"
             + " works here.",
-    icon = "mail")
+    icon = "mail",
+    actions = EmailAccountActions.class)
 public record EmailAccount(
     @Field(
             label = "IMAP server",
