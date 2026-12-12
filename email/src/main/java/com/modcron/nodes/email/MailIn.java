@@ -381,8 +381,13 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
               !after.equals(LEAVE),
               after.equals(MOVE) ? c.moveTo().strip() : null,
               tls);
+      ServiceReport.connected(host, c.account());
     } catch (Exception e) {
       disconnect();
+      if (!(e instanceof InterruptedException)) {
+        ServiceReport.connectFailed(
+            host, c.account(), MailFailure.of(e, "The IMAP server " + server.where(), account.secret()));
+      }
       throw e;
     }
     mailbox = mb;

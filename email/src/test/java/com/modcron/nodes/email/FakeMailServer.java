@@ -203,11 +203,23 @@ final class FakeMailServer implements AutoCloseable {
             case "AUTH" -> {
               String mech = w[1].toUpperCase();
               if (mech.equals("PLAIN")) {
-                String expect = b64("\0" + USER + "\0" + PASSWORD);
-                say(out, signedIn(w.length > 2 && w[2].equals(expect), "535"));
+                String given;
+                if (w.length > 2) {
+                  given = w[2];
+                } else {
+                  say(out, "334 ");
+                  given = readLine(in);
+                  commands.add("(plain credentials)");
+                }
+                say(out, signedIn(plainMatches(given), "535"));
               } else {
-                say(out, "334 VXNlcm5hbWU6");
-                String u = readLine(in);
+                String u;
+                if (w.length > 2) {
+                  u = w[2];
+                } else {
+                  say(out, "334 VXNlcm5hbWU6");
+                  u = readLine(in);
+                }
                 say(out, "334 UGFzc3dvcmQ6");
                 String p = readLine(in);
                 commands.add("(login credentials)");
@@ -267,6 +279,18 @@ final class FakeMailServer implements AutoCloseable {
       }
     } catch (Exception e) {
       // the client went
+    }
+  }
+
+  /** A PLAIN sign-in, with or without an authorisation identity, for the user and password. */
+  private static boolean plainMatches(String given) {
+    try {
+      String[] parts = new String(Base64.getDecoder().decode(given), StandardCharsets.UTF_8).split("\0", -1);
+      return parts.length >= 3
+          && parts[parts.length - 2].equals(USER)
+          && parts[parts.length - 1].equals(PASSWORD);
+    } catch (IllegalArgumentException e) {
+      return false;
     }
   }
 

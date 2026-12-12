@@ -197,6 +197,8 @@ Email nodes are refused at deploy, in words naming the copy.
 **STARTTLS is required when chosen**: a server that does not offer it is refused in words, and nothing (not the
 password) is sent in the clear. Only plain sign-ins (PLAIN, LOGIN) are offered.
 
+**Service status.** The nodes tell the server how the account as a whole is doing: a sign-in the server refuses, a mail server that cannot be reached, or a certificate that fails the check, show as an error on the service, and the next good connection clears it. What one mail meets (a refused recipient, a full mailbox, a folder that is not there, a connection lost in the middle of a mail) is that message's error and says nothing about the service. The words never hold the password.
+
 **Test.** The service has a "Test" action that checks each side the account has and answers in one line, such as "Sending: connected to smtp.example.com, signed in as anna. Receiving: signed in as anna, INBOX has 42 messages." The SMTP side connects, says EHLO, switches to STARTTLS and signs in as the account says, then QUIT. The IMAP side connects, switches to STARTTLS, signs in with LOGIN, opens INBOX read-only (EXAMINE) to count its messages, then LOGOUT. It sends no mail and changes nothing on either side. A side that fails is said in words (cannot be reached, certificate not trusted, sign-in refused, no answer in time, connection closed while answering) and the other side's result still shows. Each side gives up after 12 seconds, so the whole answer comes well within the 30 seconds an action is given. The password is never put in an answer or a log line. For an account set not to check the server's certificate, the test does not check it either.
 
 ### Mail In (`email-in`)

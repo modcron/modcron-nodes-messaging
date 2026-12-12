@@ -347,7 +347,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
           + Support.count(mail.recipients().size(), "recipient") + " through " + server.where() + "; nothing was sent");
       return Outputs.to("out", Support.write(in, c.resultPath(), RESULT_PATH, r));
     }
-    send(host, account, server, msg, mail, r);
+    send(host, account, c.account(), server, msg, mail, r);
     r.put("size", size);
     return Outputs.to("out", Support.write(in, c.resultPath(), RESULT_PATH, r));
   }
@@ -444,6 +444,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
   private void send(
       NodeHost<Config> host,
       EmailAccount account,
+      String service,
       EmailAccount.Server server,
       MimeMessage msg,
       Composing.Mail mail,
@@ -468,7 +469,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
       Session session = Sessions.smtp(server, sockets, account.checksCertificates(), !user.isEmpty());
       SMTPTransport t = new SMTPTransport(session, new URLName("smtp", server.host(), server.port(), null, null, null));
       try {
-        connect(host, t, server, user, password, where);
+        connect(host, t, server, user, password, where, service);
         // From here the email may reach the server: it is never sent again.
         Address[] all = mail.recipients().toArray(new Address[0]);
         try {
@@ -493,17 +494,25 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
   }
 
   /** Connects and signs in; a connection that failed before anything was said is tried again. */
-  private static void connect(
-      NodeHost<Config> host, SMTPTransport t, EmailAccount.Server server, String user, String password, String where)
+  static void connect(
+      NodeHost<Config> host,
+      SMTPTransport t,
+      EmailAccount.Server server,
+      String user,
+      String password,
+      String where,
+      String service)
       throws NodeError {
     for (int tryNo = 1; ; tryNo++) {
       try {
         t.connect(server.host(), server.port(), user.isEmpty() ? null : user, user.isEmpty() ? null : password);
+        ServiceReport.connected(host, service);
         return;
       } catch (MessagingException | RuntimeException e) {
         MailFailure f = MailFailure.of(e, where, password);
         boolean again = f.kind() == MailFailure.Kind.OUTAGE && tryNo < CONNECT_TRIES && neverConnected(e);
         if (!again) {
+          ServiceReport.connectFailed(host, service, f);
           throw new NodeError(f.getMessage() + "; nothing was sent", f);
         }
         host.log().warn(f.getMessage() + " (try " + tryNo + " of " + CONNECT_TRIES + "); trying again");
