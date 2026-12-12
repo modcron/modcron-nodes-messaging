@@ -415,6 +415,69 @@ class MailInTest {
   }
 
   @Test
+  void theServiceIsSaidToFailWhenSignInIsRefusedAndToWorkOnceItIsTaken() throws Exception {
+    java.util.List<String[]> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+    ServiceReport.tap = said::add;
+    Mailbox.idleWindow = Duration.ofSeconds(2);
+    try {
+      EmailAccount wrong =
+          new EmailAccount("127.0.0.1", "none", t.imapPort, null, null, null, TestMail.ADA, "Wrong-Pw-0815", null, null, false);
+      try (NodeHarness h = NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", wrong).start()) {
+        Rounds.until(() -> !said.isEmpty());
+        assertThat(said.getFirst()[0]).isEqualTo("mail");
+        assertThat(said.getFirst()[1]).isEqualTo("ERROR");
+        assertThat(said.getFirst()[2]).contains("refused the sign-in").hasSizeLessThanOrEqualTo(300);
+        t.gm.setUser(TestMail.ADA, TestMail.ADA, "Wrong-Pw-0815"); // now the server takes it
+        tickUntil(h, () -> said.stream().anyMatch(s -> s[1].equals("OK")));
+        assertThat(said.stream().map(s -> s[2]).toList().toString()).doesNotContain("Wrong-Pw-0815");
+      }
+    } finally {
+      ServiceReport.tap = null;
+    }
+  }
+
+  @Test
+  void aStoppedServerIsSaidToFailAndAGoodConnectClearsIt() throws Exception {
+    java.util.List<String[]> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+    ServiceReport.tap = said::add;
+    Mailbox.idleWindow = Duration.ofSeconds(2);
+    try (NodeHarness h = Rounds.started(in(TestMail.in()))) {
+      assertThat(said.stream().map(s -> s[1]).toList()).containsExactly("OK");
+      t.stop();
+      Rounds.until(() -> !h.alarmHistory().isEmpty());
+      h.advance(MailIn.RETRY_STEP); // a try while it is down: refused
+      try {
+        Rounds.until(() -> said.stream().anyMatch(s -> s[1].equals("ERROR")));
+      } catch (AssertionError e) {
+        throw new AssertionError(said.stream().map(java.util.Arrays::toString).toList() + " log " + h.log(), e);
+      }
+      assertThat(said.stream().filter(s -> s[1].equals("ERROR")).findFirst().orElseThrow()[2])
+          .contains("cannot be reached");
+      t.startAgain();
+      tickUntil(h, () -> said.getLast()[1].equals("OK") && said.size() >= 3);
+    } finally {
+      ServiceReport.tap = null;
+    }
+  }
+
+  @Test
+  void aFolderThatIsNotThereSaysNothingAgainstTheService() throws Exception {
+    java.util.List<String[]> said = new java.util.concurrent.CopyOnWriteArrayList<>();
+    ServiceReport.tap = said::add;
+    try {
+      Map<String, Object> c = new LinkedHashMap<>(TestMail.in());
+      c.put("folder", "No/Such/Folder");
+      try (NodeHarness h = in(c).start()) {
+        Rounds.until(() -> !h.alarmHistory().isEmpty() || h.log().stream().anyMatch(l -> l.contains("no folder")));
+        Rounds.pause(300);
+        assertThat(said.stream().map(s -> s[1]).toList()).doesNotContain("ERROR", "WARNING");
+      }
+    } finally {
+      ServiceReport.tap = null;
+    }
+  }
+
+  @Test
   void triggeredByHandItLooksAtOnceAndKeepsItsConnection() throws Exception {
     try (NodeHarness h = Rounds.started(in(TestMail.in()))) {
       long start = System.nanoTime();
