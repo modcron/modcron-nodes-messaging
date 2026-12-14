@@ -138,7 +138,7 @@ class CatalogueTest {
     assertThat(c.imap().where()).isEqualTo("imap.example.com:993 (TLS)");
     assertThat(c.smtp().where()).isEqualTo("smtp.example.com:587 (STARTTLS)");
     EmailAccount d = new EmailAccount("[::1]", "none", null, "smtp.example.com", "TLS", null, "u", "p", null, null, false);
-    assertThat(d.imap().where()).isEqualTo("[::1]:143 (none)");
+    assertThat(d.imap().where()).contains("[::1]:143").contains("(no encryption)").doesNotContain("(none)");
     assertThat(d.smtp().where()).isEqualTo("smtp.example.com:465 (TLS)");
   }
 

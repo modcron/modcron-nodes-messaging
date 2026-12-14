@@ -126,6 +126,11 @@ public record EmailAccount(
     static final String TLS = "TLS";
     static final String STARTTLS = "STARTTLS";
     static final String NONE = "none";
+
+    /** What a server's messages say of it: the encrypting ones by name, none as "no encryption". */
+    static String words(String security) {
+      return NONE.equals(security) ? "no encryption" : security;
+    }
   }
 
   /**
@@ -254,9 +259,14 @@ public record EmailAccount(
       return !security.equals(Security.NONE);
     }
 
-    /** "imap.example.com:993 (TLS)". */
+    /** "imap.example.com:993 (TLS)", "smtp.example.com:587 (STARTTLS)", "[::1]:143 (no encryption)". */
     String where() {
-      return (host.indexOf(':') >= 0 ? "[" + host + "]" : host) + ":" + port + " (" + security + ")";
+      return (host.indexOf(':') >= 0 ? "[" + host + "]" : host)
+          + ":"
+          + port
+          + " ("
+          + Security.words(security)
+          + ")";
     }
   }
 }

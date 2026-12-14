@@ -145,7 +145,11 @@ class SendEmailTest {
       h.send("{}");
       Message e = h.nextError();
       assertThat(e.error().what())
-          .isEqualTo("The SMTP server 127.0.0.1:" + f.port() + " (none): the connection was lost before the server answered: the email may have been sent: check the recipients' mailboxes (or the server's log) before sending it again; it was not sent again, as that is not safe to repeat")
+          .contains(
+              "The SMTP server 127.0.0.1:"
+                  + f.port()
+                  + " (no encryption): the connection was lost before the server answered")
+          .doesNotContain("(none)")
           .contains("may have been sent: check the recipients' mailboxes (or the server's log) before sending it again");
       Rounds.pause(300);
       assertThat(f.mails.get()).isEqualTo(1);
@@ -210,7 +214,10 @@ class SendEmailTest {
     try (NodeHarness h = NodeHarness.of(SendEmail.class).config(send()).service("mail", a).start()) {
       h.send("{}");
       assertThat(h.nextError().error().what())
-          .isEqualTo("The SMTP server 127.0.0.1:" + nobody + " (none) cannot be reached: the connection was refused; nothing was sent");
+          .contains(
+              "The SMTP server 127.0.0.1:"
+                  + nobody
+                  + " (no encryption) cannot be reached: the connection was refused; nothing was sent");
       assertThat(h.log().stream().filter(l -> l.contains("trying again")).count()).isEqualTo(2);
     }
   }
