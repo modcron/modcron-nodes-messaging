@@ -9,13 +9,13 @@
   </parent>
   <!-- The plugin id (Modcron-Plugin-Id) is this artifact id: permanent. -->
   <artifactId>modcron-nodes-email</artifactId>
-  <version>0.2.0-SNAPSHOT</version>
+  <version>0.2.0</version>
   <name>Modcron Email nodes</name>
   <description>Email nodes for Modcron: Mail In (new mail in an IMAP folder, by IDLE or polling, nothing lost across drops and restarts) and Send Email (SMTP, never sent twice).</description>
 
   <properties>
-    <!-- The Node API this plugin compiles against (it uses nothing past 0.6, but is built and tested on 0.7). -->
-    <modcron.node-api.version>0.13.0-SNAPSHOT</modcron.node-api.version>
+    <!-- The Node API this plugin compiles against: 0.2.x is built and tested on 0.13 (the last release, 0.1.0, on 0.7). -->
+    <modcron.node-api.version>0.13.0</modcron.node-api.version>
     <angus-mail.version>2.0.5</angus-mail.version>
     <jakarta-mail-api.version>2.1.5</jakarta-mail-api.version>
     <angus-activation.version>2.0.3</angus-activation.version>
