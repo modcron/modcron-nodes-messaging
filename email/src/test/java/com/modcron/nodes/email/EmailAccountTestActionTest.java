@@ -267,10 +267,15 @@ class EmailAccountTestActionTest {
 
   @Test
   void smtpNothingListening() throws Exception {
-    var smtp = smtp(Security.PLAIN);
-    var a = account(smtp, null, "anna", "pw");
-    smtp.close();
-    assertThat(run(host(a)).text()).startsWith("Sending: could not reach 127.0.0.1:");
+    // A port that is bound but not listening: a connect to it is refused every time, and
+    // no other process can take it meanwhile (a freed port could be taken between close and connect).
+    try (var held = new java.net.Socket()) {
+      held.bind(new java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 0));
+      var a =
+          new EmailAccount(
+              "", null, null, "127.0.0.1", "none", held.getLocalPort(), "anna", "pw", null, null, false);
+      assertThat(run(host(a)).text()).startsWith("Sending: could not reach 127.0.0.1:");
+    }
   }
 
   @Test
