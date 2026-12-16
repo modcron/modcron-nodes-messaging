@@ -96,7 +96,7 @@ public final class TwoAtTheLimit {
       try (SmallServer server =
           SmallServer.start(
               TelegramIn.class, Telegram.class, TelegramBot.class, Once.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("bot", new TelegramBot(FakeTelegram.TOKEN, fake.base()));
         server.node("in", "telegram-in", Map.of("bot", "bot")).toSink("in", "out");
         server.node("once", "telegram-limit-once", Map.of());

@@ -109,7 +109,7 @@ public final class TwoAtTheLimit {
       try (SmallServer server =
           SmallServer.start(
               DiscordIn.class, Discord.class, DiscordWebhook.class, Burst.class, Files.class, Words.class)) {
-        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+        System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
         server.service("hook", new DiscordWebhook(fake.base() + FakeDiscord.HOOK));
         server.node("burst", "discord-limit-burst", Map.of());
         server.node(
@@ -154,7 +154,7 @@ public final class TwoAtTheLimit {
         System.out.println("Arrived: " + server.arrived().size() + ", fake saw " + fake.seen("POST", FakeDiscord.HOOK).size() + " posts");
         boolean refusedOk = refused.contains("this node uploads at most 6 MiB");
         System.out.println("Discord sent " + sent + " of " + BURST);
-        System.out.println("The file of 6 MiB went up whole: " + fileOk);
+        System.out.println("The file of 6 MB went up whole: " + fileOk);
         System.out.println("The file over it: " + refused);
         ok = sent == BURST && fileOk && refusedOk && fake.seen("POST", FakeDiscord.HOOK).size() == BURST + 1;
       }

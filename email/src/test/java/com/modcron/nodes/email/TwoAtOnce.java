@@ -111,7 +111,7 @@ public final class TwoAtOnce {
       throws Exception {
     try (SmallServer server =
         SmallServer.start(MailIn.class, SendEmail.class, EmailAccount.class, Once.class, Words.class)) {
-      System.out.println("Working memory: " + (server.workBytes() >> 20) + " MiB");
+      System.out.println("Working memory: " + (server.workBytes() >> 20) + " MB");
       server.service("ada", account(TestMail.ADA, smtp, imap));
       server.service("bob", account(TestMail.BOB, smtp, imap));
       server.node("inA", "email-in", Map.of("account", "ada")).toSink("inA", "out");
