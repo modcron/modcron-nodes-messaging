@@ -9,6 +9,7 @@ import com.modcron.node.Problem;
 import com.modcron.testing.NodeHarness;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +61,72 @@ class DiscordInTest {
 
   static JsonNode json(HttpReply r) {
     return JSON.readTree(new String(r.body(), StandardCharsets.UTF_8));
+  }
+
+  /**
+   * A backed-up flow refuses interactions: each is answered 503 as before, and the node log has one
+   * line with the server's reason, not one per interaction.
+   */
+  @Test
+  void aBackedUpFlowIsOneLogLineNotOnePerInteraction() throws Exception {
+    try (NodeHarness h =
+        node(Map.of()).inboxBytes(1 << 20).nodeTypes(BackedUpFlow.Filler.class).start()) {
+      BackedUpFlow.backUp(h);
+      for (int i = 0; i < 3; i++) {
+        HttpReply r = post(h, COMMAND);
+        assertThat(r.status()).isEqualTo(503);
+        assertThat(new String(r.body(), StandardCharsets.UTF_8)).isEqualTo("The flow is busy.");
+      }
+      assertThat(h.log())
+          .filteredOn(l -> l.startsWith("A message was refused, the flow is backed up: "))
+          .hasSize(1)
+          .allMatch(l -> l.contains("closed for want of memory"));
+    }
+  }
+
+  /**
+   * A held node with an inbox limit after the node: the server makes an interaction wait for room
+   * (no refusal, no alarm). A stop and start of the node then ends at once, with no alarm; the stop
+   * ends the interaction still waiting, which is answered 503 and never emitted (nothing arrives
+   * for it later), and the ones taken before arrive once each when the held node takes messages.
+   */
+  @Test
+  void aStopWhileAnInteractionWaitsForRoomEndsAtOnce() throws Exception {
+    try (NodeHarness h = node(Map.of()).start()) {
+      BackedUpFlow.hold(h);
+      List<Thread> posts = new ArrayList<>();
+      List<Integer> statuses = new java.util.concurrent.CopyOnWriteArrayList<>();
+      for (int i = 0; i < BackedUpFlow.LIMIT + 1; i++)
+        posts.add(Thread.ofPlatform().daemon().start(() -> statuses.add(post(h, COMMAND).status())));
+      long end = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+      while (statuses.size() < BackedUpFlow.LIMIT && System.nanoTime() < end) Thread.sleep(20);
+      Thread.sleep(500); // the last one waits for room inside its emit
+      assertThat(statuses).as("taken up to the limit").hasSize(BackedUpFlow.LIMIT);
+      assertThat(h.alarm()).as("a wait for room is no refusal").isNull();
+      Thread restart = Thread.ofPlatform().daemon().start(h::restart);
+      long t0 = System.nanoTime();
+      restart.join(Duration.ofSeconds(30));
+      long ms = restart.isAlive() ? -1 : (System.nanoTime() - t0) / 1_000_000;
+      System.out.println("stop and start ms: " + ms + ", answers " + statuses);
+      assertThat(ms).as("stop and start, ms (-1: hung)").isBetween(0L, 1_000L);
+      // the stop ends the emit still waiting for room: that interaction is refused, not emitted
+      for (Thread t : posts) t.join(Duration.ofSeconds(12));
+      assertThat(statuses).as("every interaction is answered").hasSize(BackedUpFlow.LIMIT + 1);
+      assertThat(statuses)
+          .as("the ones taken before the stop, then the one the stop ended")
+          .containsExactlyInAnyOrder(200, 200, 503);
+      h.engine().operate().perform("harness", BackedUpFlow.COLLECTOR, "resume", null);
+      List<String> ids = new ArrayList<>();
+      end = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+      while (ids.size() < BackedUpFlow.LIMIT && System.nanoTime() < end) {
+        var m = h.poll("out", Duration.ofMillis(200));
+        if (m != null) ids.add(m.payload().path("interactionId").asString());
+      }
+      // the same command each time, so one interaction id: once each is the count, and nothing after
+      assertThat(ids).as("each one taken arrives, once").hasSize(BackedUpFlow.LIMIT);
+      h.expectNothing(Duration.ofMillis(300));
+      assertThat(h.alarm()).isNull();
+    }
   }
 
   @Test

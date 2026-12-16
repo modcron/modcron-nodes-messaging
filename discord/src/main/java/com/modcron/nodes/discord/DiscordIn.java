@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.modcron.nodes.discord;
 
+import com.modcron.kit.FlowBusy;
 import com.modcron.node.DraftView;
 import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
@@ -53,7 +54,10 @@ import tools.jackson.databind.node.ObjectNode;
             + " with the Discord node set to send by interaction, using payload.token (valid for"
             + " 15 minutes). Autocomplete requests are answered with no choices and not sent into"
             + " the flow. Anyone who can use the application's commands can reach the flow: name"
-            + " the servers it may hear in Allowed servers before it acts on commands."
+            + " the servers it may hear in Allowed servers before it acts on commands. When the"
+            + " flow is backed up, the server makes an interaction wait for room or refuses it."
+            + " A refused one is not taken, Discord tells the person that the application did"
+            + " not answer, and the node log says so, at most once in ten seconds."
             + Help.NO_GATEWAY
             + Help.NOT_TRIED)
 public class DiscordIn implements TriggerNode<DiscordIn.Config> {
@@ -138,6 +142,8 @@ public class DiscordIn implements TriggerNode<DiscordIn.Config> {
 
   private Registration registration;
   private final AtomicLong refused = new AtomicLong();
+  /** The flow refused an interaction: at most one log line in ten seconds, with a count. */
+  private final FlowBusy busy = new FlowBusy();
   private final AtomicLong notHeard = new AtomicLong();
   private volatile boolean alarmRaised;
 
@@ -284,7 +290,7 @@ public class DiscordIn implements TriggerNode<DiscordIn.Config> {
       Message message = host.newMessage(describe(body, kind));
       host.emit("out", message);
     } catch (Overloaded e) {
-      host.log().warn("The flow is backed up: an interaction was not taken, and Discord shows its person that the application did not answer");
+      busy.note(host.log(), e);
       reply.send(HttpReply.text(503, "The flow is busy."));
       return;
     } catch (TriggerDisabled e) {
