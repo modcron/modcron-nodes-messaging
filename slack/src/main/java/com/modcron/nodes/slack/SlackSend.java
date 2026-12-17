@@ -34,7 +34,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "slack-send",
     name = "Slack Send",
-    category = "slack",
+    category = "messaging",
     icon = "brand-slack",
     simulateSafe = true,
     description =

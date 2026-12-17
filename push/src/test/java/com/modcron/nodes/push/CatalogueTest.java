@@ -41,7 +41,7 @@ class CatalogueTest {
   @Test
   void theTypeIsDescribedAndEveryFieldHasHelp() {
     NodeTypeInfo t = load();
-    assertThat(t.category()).isEqualTo("push");
+    assertThat(t.category()).isEqualTo("messaging");
     assertThat(t.description()).contains("Not yet tried against the real Pushover, ntfy or Gotify").contains("never sends again");
     for (var f : t.fields()) {
       assertThat(f.label()).as(f.name()).isNotBlank();

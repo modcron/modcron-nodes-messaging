@@ -46,7 +46,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "slack-in",
     name = "Slack In",
-    category = "slack",
+    category = "messaging",
     icon = "brand-slack",
     takesOutsideInput = true,
     description =

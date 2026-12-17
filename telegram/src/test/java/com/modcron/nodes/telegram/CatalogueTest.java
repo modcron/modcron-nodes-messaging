@@ -43,7 +43,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("telegram-in", "telegram");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("telegram");
+      assertThat(t.category()).as(t.id()).isEqualTo("messaging");
       assertThat(t.icon()).as(t.id()).isEqualTo("brand-telegram");
       assertThat(t.description()).as(t.id()).contains("Not yet tried against the real Telegram");
       var bot = t.fields().stream().filter(f -> f.name().equals("bot")).findFirst().orElseThrow();

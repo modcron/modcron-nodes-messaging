@@ -40,7 +40,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("email-in", "email-send");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("email");
+      assertThat(t.category()).as(t.id()).isEqualTo("messaging");
       assertThat(t.description()).as(t.id()).contains("Not yet tried against a real mail provider");
       var account = t.fields().stream().filter(f -> f.name().equals("account")).findFirst().orElseThrow();
       assertThat(account.kind()).isEqualTo("service");

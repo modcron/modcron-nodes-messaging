@@ -42,7 +42,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "sendgrid-send",
     name = "SendGrid Send",
-    category = "sendgrid",
+    category = "messaging",
     icon = "mail-forward",
     simulateSafe = true,
     description =

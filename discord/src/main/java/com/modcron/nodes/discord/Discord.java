@@ -32,7 +32,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "discord",
     name = "Discord",
-    category = "discord",
+    category = "messaging",
     icon = "brand-discord",
     simulateSafe = true,
     description =

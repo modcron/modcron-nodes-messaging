@@ -37,7 +37,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "telegram-in",
     name = "Telegram In",
-    category = "telegram",
+    category = "messaging",
     icon = "brand-telegram",
     takesOutsideInput = true,
     description =

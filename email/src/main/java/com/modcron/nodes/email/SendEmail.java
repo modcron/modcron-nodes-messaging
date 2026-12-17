@@ -48,7 +48,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "email-send",
     name = "Send Email",
-    category = "email",
+    category = "messaging",
     icon = "mail-forward",
     simulateSafe = true,
     description =

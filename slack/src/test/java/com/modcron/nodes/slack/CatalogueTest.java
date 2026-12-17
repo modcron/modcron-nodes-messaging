@@ -42,7 +42,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("slack-in", "slack-send");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("slack");
+      assertThat(t.category()).as(t.id()).isEqualTo("messaging");
       assertThat(t.icon()).as(t.id()).isEqualTo("brand-slack");
       assertThat(t.description()).as(t.id()).contains("Not yet tried against the real Slack");
       var bot = t.fields().stream().filter(f -> f.name().equals("bot")).findFirst().orElseThrow();

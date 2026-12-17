@@ -40,7 +40,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "email-in",
     name = "Mail In",
-    category = "email",
+    category = "messaging",
     icon = "mail",
     takesOutsideInput = true,
     description =

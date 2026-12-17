@@ -33,7 +33,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "push",
     name = "Push",
-    category = "push",
+    category = "messaging",
     icon = "bell",
     simulateSafe = true,
     description =

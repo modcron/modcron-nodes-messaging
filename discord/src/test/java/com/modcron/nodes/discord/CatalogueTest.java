@@ -43,7 +43,7 @@ class CatalogueTest {
     List<NodeTypeInfo> types = load();
     assertThat(types).extracting(NodeTypeInfo::id).containsExactlyInAnyOrder("discord-in", "discord");
     for (NodeTypeInfo t : types) {
-      assertThat(t.category()).as(t.id()).isEqualTo("discord");
+      assertThat(t.category()).as(t.id()).isEqualTo("messaging");
       assertThat(t.icon()).as(t.id()).isEqualTo("brand-discord");
       assertThat(t.description()).as(t.id()).contains("Not yet tried against the real Discord");
       for (var f : t.fields()) {

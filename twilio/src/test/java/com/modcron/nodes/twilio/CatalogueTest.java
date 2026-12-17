@@ -38,7 +38,7 @@ class CatalogueTest {
   @Test
   void theTypesAreDescribedAndEveryFieldHasHelp() {
     for (NodeTypeInfo t : load()) {
-      assertThat(t.category()).isEqualTo("twilio");
+      assertThat(t.category()).isEqualTo("messaging");
       assertThat(t.description()).contains("Not yet tried against the real Twilio");
       var account = t.fields().stream().filter(f -> f.name().equals("account")).findFirst().orElseThrow();
       assertThat(account.kind()).isEqualTo("service");

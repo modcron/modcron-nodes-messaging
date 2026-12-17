@@ -38,7 +38,7 @@ mvn -pl push -am verify         # the Push plugin (its tests run against stand-i
 
 ## Telegram
 
-Two node types and a service, in the palette category **Telegram**.
+Two node types and a service, in the Messaging palette group.
 
 ### The service: Telegram bot (`telegram-bot`)
 
@@ -106,7 +106,7 @@ The tests run against the kit's `FakeService` standing in for the Bot API. They 
 
 ## Discord
 
-Two node types and three services, in the palette category **Discord**. **Version 1 has no Gateway** (the websocket a bot stays connected to): the plugin hears no ordinary chat, reactions or presence. It hears *interactions* (slash commands, buttons and menus, forms), which Discord sends to an address of yours, and it sends messages by webhook, as a bot, or as the answer to an interaction.
+Two node types and three services, in the Messaging palette group. **Version 1 has no Gateway** (the websocket a bot stays connected to): the plugin hears no ordinary chat, reactions or presence. It hears *interactions* (slash commands, buttons and menus, forms), which Discord sends to an address of yours, and it sends messages by webhook, as a bot, or as the answer to an interaction.
 
 **Not yet tried against the real Discord.** The tests run against a stand-in for Discord's HTTP API, and `discord.com` is never called by them. Try it with an application of your own and tell us what you find.
 
@@ -175,7 +175,7 @@ The tests run against the kit's `FakeService` standing in for Discord's HTTP API
 
 ## Email
 
-Two node types and a service, in the palette category **Email**. OAuth sign-in (Gmail, Outlook) is not here: those
+Two node types and a service, in the Messaging palette group. OAuth sign-in (Gmail, Outlook) is not here: those
 accounts have plugins of their own; an app password works here.
 
 Contains Angus Mail and Jakarta Mail (EPL-2.0 or GPL-2.0 with Classpath Exception). They travel as their own unmodified jars in the plugin's `lib/`, so
@@ -305,7 +305,7 @@ you may replace with another version of the same library; their licences and not
 
 ## Slack
 
-Two node types and a service, in the palette category **Slack**. The plugin bundles no library besides the kit; it needs Node API 0.7 (the HTTP listener for flows).
+Two node types and a service, in the Messaging palette group. The plugin bundles no library besides the kit; it needs Node API 0.7 (the HTTP listener for flows).
 
 ### The service: Slack bot (`slack-bot`)
 
@@ -371,7 +371,7 @@ The tests run against the kit's `FakeService` standing in for Slack's Web API, a
 
 ## SendGrid
 
-One node type and a service, in the palette category **SendGrid**. The plugin bundles no library besides the kit. It sends an email through [SendGrid](https://sendgrid.com)'s web API (`POST /v3/mail/send`) and is made to feel like Send Email: **the same field names**, so a flow can swap one for the other.
+One node type and a service, in the Messaging palette group. The plugin bundles no library besides the kit. It sends an email through [SendGrid](https://sendgrid.com)'s web API (`POST /v3/mail/send`) and is made to feel like Send Email: **the same field names**, so a flow can swap one for the other.
 
 **Not yet tried against the real SendGrid.** The tests run against a stand-in for SendGrid's web API, and `api.sendgrid.com` is never called by them. Try it with an account of your own and tell us what you find.
 
@@ -415,7 +415,7 @@ The tests run against the kit's `FakeService` standing in for SendGrid's web API
 
 ## Twilio
 
-Two node types and a service, in the palette category **Twilio**. The plugin bundles no library besides the kit; it needs Node API 0.7 for the example below (HTTP In's `payload.url`). **Twilio Send** sends an SMS or WhatsApp text through [Twilio](https://www.twilio.com)'s web API. **Twilio Check Signature** checks that a request made to an HTTP In node came from Twilio. **The plugin opens no listener of its own**: the standard HTTP In node holds the address.
+Two node types and a service, in the Messaging palette group. The plugin bundles no library besides the kit; it needs Node API 0.7 for the example below (HTTP In's `payload.url`). **Twilio Send** sends an SMS or WhatsApp text through [Twilio](https://www.twilio.com)'s web API. **Twilio Check Signature** checks that a request made to an HTTP In node came from Twilio. **The plugin opens no listener of its own**: the standard HTTP In node holds the address.
 
 **Not yet tried against the real Twilio.** The tests run against a stand-in for Twilio's web API, and `api.twilio.com` is never called by them. Try it with an account of your own and tell us what you find.
 
@@ -495,7 +495,7 @@ The tests run against the kit's `FakeService` standing in for Twilio's web API, 
 
 ## Push
 
-One node type and three services, in the palette category **Push**. The plugin bundles no library besides the kit. **Push** sends a push notification through [Pushover](https://pushover.net), [ntfy](https://ntfy.sh) or [Gotify](https://gotify.net), chosen in the node's *Service* field; each service has its own service type holding its tokens, so a Pushover token never shows in an ntfy form.
+One node type and three services, in the Messaging palette group. The plugin bundles no library besides the kit. **Push** sends a push notification through [Pushover](https://pushover.net), [ntfy](https://ntfy.sh) or [Gotify](https://gotify.net), chosen in the node's *Service* field; each service has its own service type holding its tokens, so a Pushover token never shows in an ntfy form.
 
 **Not yet tried against the real Pushover, ntfy or Gotify.** The tests run against stand-ins for their web APIs, and none of the real services is called by them. Try it with accounts of your own and tell us what you find.
 

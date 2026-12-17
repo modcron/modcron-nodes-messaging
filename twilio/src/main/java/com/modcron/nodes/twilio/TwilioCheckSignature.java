@@ -33,7 +33,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "twilio-check-signature",
     name = "Twilio Check Signature",
-    category = "twilio",
+    category = "messaging",
     icon = "shield-check",
     outputs = {"out", "refused"},
     simulateSafe = true,

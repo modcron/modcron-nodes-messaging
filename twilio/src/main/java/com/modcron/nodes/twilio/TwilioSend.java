@@ -38,7 +38,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "twilio-send",
     name = "Twilio Send",
-    category = "twilio",
+    category = "messaging",
     icon = "message-circle",
     simulateSafe = true,
     description =

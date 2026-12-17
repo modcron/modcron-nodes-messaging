@@ -35,7 +35,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "telegram",
     name = "Telegram",
-    category = "telegram",
+    category = "messaging",
     icon = "brand-telegram",
     simulateSafe = true,
     description =

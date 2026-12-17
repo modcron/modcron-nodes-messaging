@@ -37,7 +37,7 @@ import tools.jackson.databind.node.ObjectNode;
 @NodeType(
     id = "discord-in",
     name = "Discord In",
-    category = "discord",
+    category = "messaging",
     icon = "brand-discord",
     takesOutsideInput = true,
     description =
