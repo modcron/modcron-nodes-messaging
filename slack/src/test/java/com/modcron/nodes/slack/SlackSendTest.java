@@ -357,4 +357,28 @@ class SlackSendTest {
       assertThat(w).doesNotContain("testTokenNotReal").doesNotContain("0123456789abcdef0123");
     }
   }
+
+  @Test
+  void aServiceWithNoBotTokenYetIsNotSetUpYetInTheStatusNotAnAlarm() throws Exception {
+    NodeHarness.Builder b =
+        NodeHarness.of(SlackSend.class)
+            .config(Map.of("bot", "bot", "channel", "C1", "text", "hi"))
+            .service("bot", new SlackBot("", null, s.base()));
+    try (NodeHarness h = b.start()) {
+      for (int i = 0; i < 100 && h.report().statusText() == null; i++) {
+        Thread.sleep(50); // the node starts on its own thread: wait for its status
+      }
+      assertThat(h.report().statusText())
+          .isEqualTo(
+              "Slack is not set up yet: the bot service 'bot' needs its Bot User OAuth Token.");
+      assertThat(h.alarm()).isNull();
+      assertThat(h.log())
+          .anyMatch(
+              l ->
+                  l.contains(
+                      "needs its Bot User OAuth Token (it is on the app's OAuth & Permissions"
+                          + " page)."));
+      assertThat(h.log()).noneMatch(l -> l.contains("Exception") || l.contains("NodeError"));
+    }
+  }
 }

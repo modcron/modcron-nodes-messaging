@@ -3,6 +3,7 @@ package com.modcron.nodes.slack;
 
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.KitRequest;
 import com.modcron.kit.Why;
 import com.modcron.kit.Sleeper;
@@ -135,11 +136,20 @@ final class SlackApi implements AutoCloseable {
     return fresh;
   }
 
+  /** Where the bot token is found: said in the log, as the status line is cut at 120 characters. */
+  static String whereIsTheToken(String statusText) {
+    return statusText.replaceAll("\\.$", "")
+        + " (it is on the app's OAuth & Permissions page).";
+  }
+
   private static SlackApi of(
       NodeHost<?> host, String service, SlackBot b, Sleeper waits, int tries) throws NodeError {
     String token = b.token() == null ? "" : b.token().strip();
     if (token.isEmpty()) {
-      throw new NodeError("The Slack bot service '" + service + "' has no bot token");
+      throw new NotSetUp(
+          "Slack is not set up yet: the bot service '"
+              + service
+              + "' needs its Bot User OAuth Token.");
     }
     if (!TOKEN.matcher(token).matches()) {
       // never the token itself, nor a part of it
@@ -364,6 +374,14 @@ final class SlackApi implements AutoCloseable {
    * node's alarm; a Slack that cannot be reached now is only logged: each call says so itself.
    */
   static Checked check(NodeHost<?> host, String service) {
+    return check(host, service, true);
+  }
+
+  /**
+   * As above; {@code say} false leaves the node's status alone when the service has no bot token
+   * yet (a node that has already said what else it waits for).
+   */
+  static Checked check(NodeHost<?> host, String service, boolean say) {
     try (SlackApi once = SlackApi.of(host, service, null, 1)) {
       JsonNode me = once.read("auth.test", Map.of());
       host.log()
@@ -373,6 +391,12 @@ final class SlackApi implements AutoCloseable {
                   + " in the workspace "
                   + me.path("team").asString(""));
       return new Checked(false, me.path("user_id").asString(""), me.path("bot_id").asString(""));
+    } catch (NotSetUp waiting) {
+      if (say) {
+        host.statusText(waiting.getMessage()); // waiting for a person: no alarm, no error line
+        host.log().info(whereIsTheToken(waiting.getMessage()));
+      }
+      return new Checked(false, "", "");
     } catch (SignInRefused e) {
       host.alarm(e.getMessage());
       host.log().error(e.getMessage());

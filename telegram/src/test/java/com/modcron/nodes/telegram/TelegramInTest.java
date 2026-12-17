@@ -61,6 +61,26 @@ class TelegramInTest {
   }
 
   @Test
+  void aServiceWithNoTokenYetIsNotSetUpNotAFailureAndReadsOnceItHasOne() {
+    t.message(111, "waiting");
+    NodeHarness.Builder b = t.in(Map.of()).service("bot", new TelegramBot("", t.base()));
+    try (NodeHarness h = Rounds.started(b)) {
+      String words =
+          "Telegram is not set up yet: the bot service 'bot' needs its bot token (from @BotFather).";
+      assertThat(h.report().statusText()).isEqualTo(words);
+      assertThat(h.alarm()).isNull();
+      assertThat(h.report().crashes()).isZero();
+      assertThat(h.log()).noneMatch(l -> l.contains("NodeError") || l.contains("start failed"));
+      b.service("bot", t.bot());
+      for (int i = 0; i < 20 && h.received("out").isEmpty(); i++) {
+        Rounds.advance(h, Duration.ofSeconds(60));
+      }
+      assertThat(ids(h)).containsExactly(1000L);
+      assertThat(h.report().statusText()).isNull();
+    }
+  }
+
+  @Test
   void aRestartLosesAndRepeatsNothing() {
     for (int i = 0; i < 3; i++) {
       t.message(111, "before " + i);

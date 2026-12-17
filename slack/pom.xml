@@ -15,7 +15,7 @@
 
   <properties>
     <!-- The Node API this plugin compiles against: its HTTP listener for flows needs 0.7. -->
-    <modcron.node-api.version>0.7.0</modcron.node-api.version>
+    <modcron.node-api.version>0.10.0</modcron.node-api.version>
   </properties>
 
   <dependencies>

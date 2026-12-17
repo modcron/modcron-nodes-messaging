@@ -2,6 +2,7 @@
 package com.modcron.nodes.slack;
 
 import com.modcron.kit.FlowBusy;
+import com.modcron.kit.NotSetUp;
 import com.modcron.node.DraftView;
 import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
@@ -158,6 +159,8 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
   private final Counted refused = new Counted("Refused requests");
   private final Counted unusable = new Counted("Requests that could not be taken");
   private volatile Registration registration;
+  private volatile boolean waitingForSecret;
+  private volatile boolean statusMaybeSet = true; // cleared once a request is taken
   private volatile String ownUser = "";
   private volatile String ownBot = "";
 
@@ -178,20 +181,24 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
     try {
       SlackBot b = SlackApi.settings(host, c.bot());
       if (b.signingSecret() == null || b.signingSecret().isBlank()) {
-        String text =
-            "The Slack bot service '"
+        waitingForSecret = true;
+        host.statusText(
+            "Slack is not set up yet: the bot service '"
                 + c.bot()
-                + "' has no signing secret: Slack In refuses every request until it has one (the"
-                + " app's Signing Secret, from its Basic Information page)";
-        host.alarm(text);
-        host.log().error(text);
+                + "' needs the app's Signing Secret (Basic Information page).");
+        host.log()
+            .info(
+                "Slack In is not set up yet: the bot service '"
+                    + c.bot()
+                    + "' needs the app's Signing Secret (Basic Information page); until then it"
+                    + " refuses requests.");
       }
     } catch (NodeError e) {
       host.alarm(e.getMessage());
       host.log().error(e.getMessage());
       return;
     }
-    SlackApi.Checked ok = SlackApi.check(host, c.bot());
+    SlackApi.Checked ok = SlackApi.check(host, c.bot(), !waitingForSecret);
     ownUser = ok.userId();
     ownBot = ok.botId();
   }
@@ -276,8 +283,12 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
       return HttpReply.text(503, "Unavailable.");
     }
     if (secret.isEmpty()) {
-      unusable.add(host, "The Slack bot service '" + c.bot() + "' has no signing secret");
+      unusable.add(host, "a request while the Slack bot service '" + c.bot() + "' has no signing secret yet");
       return HttpReply.text(503, "Unavailable.");
+    }
+    if (statusMaybeSet) {
+      statusMaybeSet = false;
+      host.statusText(null); // the signing secret is there now, and requests are taken
     }
     byte[] body = request.body();
     if (body.length > MAX_BODY) {

@@ -4,6 +4,7 @@ package com.modcron.nodes.telegram;
 import com.modcron.kit.Why;
 import com.modcron.kit.CallFailed;
 import com.modcron.kit.KitAnswer;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.Page;
 import com.modcron.kit.PollingTrigger;
 import com.modcron.node.Attachment;
@@ -181,7 +182,11 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
   @Override
   protected void started(TriggerHost<Config> host) throws Exception {
     client = new BotApi.Client(host.config().bot(), waits(), limit(host.config()));
-    client.startWith(BotApi.of(host, host.config().bot(), waits(), limit(host.config())));
+    try {
+      client.startWith(BotApi.of(host, host.config().bot(), waits(), limit(host.config())));
+    } catch (NotSetUp waiting) {
+      // not set up yet is no failure: the first poll says so in the node's status and waits
+    }
   }
 
   @Override

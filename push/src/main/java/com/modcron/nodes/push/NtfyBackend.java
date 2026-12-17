@@ -2,6 +2,7 @@
 package com.modcron.nodes.push;
 
 import com.modcron.kit.CallFailed;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
 import com.modcron.kit.KitRequest;
@@ -38,7 +39,7 @@ final class NtfyBackend implements Backend {
   private String topic() throws NodeError {
     String t = n.topic() == null ? "" : n.topic().strip();
     if (t.isEmpty()) {
-      throw new NodeError("The ntfy service '" + service + "' has no Topic");
+      throw new NotSetUp("ntfy is not set up yet: the service '" + service + "' needs its Topic.");
     }
     if (!t.matches("[A-Za-z0-9_-]{1,64}")) {
       throw new NodeError("The Topic of the ntfy service '" + service

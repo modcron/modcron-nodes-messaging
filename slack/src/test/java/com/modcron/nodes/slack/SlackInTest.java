@@ -308,13 +308,23 @@ class SlackInTest {
   // ---------------------------------------------------------------- the service
 
   @Test
-  void aServiceWithNoSigningSecretRaisesTheAlarmAndRefusesEveryRequest() {
+  void aServiceWithNoSigningSecretIsNotSetUpYetNoAlarmAndRefusesEveryRequest() {
     try (NodeHarness h =
         NodeHarness.of(SlackIn.class)
             .config(Map.of("bot", "bot", "path", PATH))
             .service("bot", new SlackBot(FakeSlack.TOKEN, null, s.base()))
             .start()) {
-      assertThat(h.awaitAlarm().text()).contains("has no signing secret");
+      assertThat(h.report().statusText())
+          .isEqualTo(
+              "Slack is not set up yet: the bot service 'bot' needs the app's Signing Secret (Basic Information page).");
+      assertThat(h.alarm()).isNull();
+      assertThat(h.log())
+          .anyMatch(
+              l ->
+                  l.contains(
+                      "Slack In is not set up yet: the bot service 'bot' needs the app's Signing"
+                          + " Secret (Basic Information page); until then it refuses requests."));
+      assertThat(h.log()).noneMatch(l -> l.contains("Could not check the bot token"));
       HttpReply r = post(h, "{\"type\":\"url_verification\",\"challenge\":\"c\"}");
       assertThat(r.status()).isEqualTo(503);
       assertThat(text(r)).isEqualTo("Unavailable.");

@@ -2,6 +2,7 @@
 package com.modcron.nodes.slack;
 
 import com.modcron.kit.Why;
+import com.modcron.kit.NotSetUp;
 import com.modcron.node.Attachment;
 import com.modcron.node.DraftView;
 import com.modcron.node.Field;
@@ -186,6 +187,10 @@ public class SlackSend implements ProcessNode<SlackSend.Config> {
   public void start(NodeHost<Config> host) throws Exception {
     try {
       api = SlackApi.of(host, host.config().bot(), null);
+    } catch (NotSetUp e) {
+      host.statusText(e.getMessage()); // waiting for a person, nothing is wrong: no alarm
+      host.log().info(SlackApi.whereIsTheToken(e.getMessage()));
+      return;
     } catch (NodeError e) {
       host.alarm(e.getMessage());
       host.log().error(e.getMessage());
@@ -214,6 +219,7 @@ public class SlackSend implements ProcessNode<SlackSend.Config> {
       api = a;
       if (wasBroken) {
         host.clearAlarm();
+        host.statusText(null);
       }
     }
     Message out =

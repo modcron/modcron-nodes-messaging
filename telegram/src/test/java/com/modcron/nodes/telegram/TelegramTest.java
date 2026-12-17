@@ -456,13 +456,18 @@ class TelegramTest {
     NodeHarness.Builder b =
         t.node(Map.of("text", "hello")).service("bot", new TelegramBot("", t.base()));
     try (NodeHarness h = b.start()) {
-      assertThat(h.awaitAlarm().text()).contains("has no bot token");
+      String words =
+          "Telegram is not set up yet: the bot service 'bot' needs its bot token (from @BotFather).";
+      assertThat(h.report().statusText()).isEqualTo(words); // the node's status, not an alarm
+      assertThat(h.alarm()).isNull();
       h.send(FROM_TELEGRAM_IN);
-      assertThat(h.nextError().error().what()).contains("has no bot token");
+      assertThat(h.nextError().error().what()).isEqualTo(words);
+      assertThat(h.alarm()).isNull();
       b.service("bot", t.bot());
       h.send(FROM_TELEGRAM_IN);
       h.next("out");
       assertThat(h.alarm()).isNull();
+      assertThat(h.report().statusText()).isNull(); // set up now
       assertThat(sends()).hasSize(1);
     }
   }

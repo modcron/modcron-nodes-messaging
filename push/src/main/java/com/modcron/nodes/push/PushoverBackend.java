@@ -2,6 +2,7 @@
 package com.modcron.nodes.push;
 
 import com.modcron.kit.CallFailed;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
 import com.modcron.kit.KitRequest;
@@ -37,10 +38,10 @@ final class PushoverBackend implements Backend {
   /** Checks an account's tokens for their shape (never quoting them); the words name the service. */
   static void check(PushoverAccount a, String service) throws NodeError {
     if (a.token().isEmpty()) {
-      throw new NodeError("The Pushover service '" + service + "' has no App token");
+      throw new NotSetUp("Pushover is not set up yet: the service '" + service + "' needs its App token.");
     }
     if (a.user().isEmpty()) {
-      throw new NodeError("The Pushover service '" + service + "' has no User key");
+      throw new NotSetUp("Pushover is not set up yet: the service '" + service + "' needs its User key.");
     }
     if (!a.token().matches("[A-Za-z0-9]{30}")) {
       throw new NodeError(

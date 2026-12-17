@@ -5,6 +5,7 @@ import com.modcron.kit.Why;
 import com.modcron.kit.CallFailed;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.Multipart;
+import com.modcron.kit.NotSetUp;
 import com.modcron.node.Attachment;
 import com.modcron.node.DraftView;
 import com.modcron.node.Field;
@@ -366,6 +367,9 @@ public class Telegram implements ProcessNode<Telegram.Config> {
     client = new BotApi.Client(c.bot(), null, limit(c));
     try {
       client.startWith(BotApi.of(host, c.bot(), null, limit(c)));
+    } catch (NotSetUp e) {
+      host.statusText(e.getMessage()); // waiting for a person, nothing is wrong: no alarm
+      return;
     } catch (NodeError e) {
       host.alarm(e.getMessage());
       host.log().error(e.getMessage());
@@ -419,6 +423,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
     try (BotApi.Use use = client.take(host)) {
       if (use.first()) {
         host.clearAlarm(); // the service has a usable token now
+        host.statusText(null);
       }
       return handle(in, host, use.api(), op);
     }

@@ -6,6 +6,7 @@ import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
 import com.modcron.kit.KitRequest;
 import com.modcron.kit.Multipart;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.Sleeper;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeHost;
@@ -251,7 +252,10 @@ final class BotApi implements AutoCloseable {
       throws NodeError {
     String token = b.token() == null ? "" : b.token().strip();
     if (token.isEmpty()) {
-      throw new NodeError("The Telegram bot service '" + service + "' has no bot token");
+      throw new NotSetUp(
+          "Telegram is not set up yet: the bot service '"
+              + service
+              + "' needs its bot token (from @BotFather).");
     }
     if (!TOKEN.matcher(token).matches()) {
       // never the token itself, nor a part of it

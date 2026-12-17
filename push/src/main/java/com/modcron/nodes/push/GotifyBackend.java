@@ -2,6 +2,7 @@
 package com.modcron.nodes.push;
 
 import com.modcron.kit.CallFailed;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
 import com.modcron.kit.KitRequest;
@@ -31,7 +32,7 @@ final class GotifyBackend implements Backend {
   @Override
   public KitHttp client(NodeHost<?> host, int tries) throws NodeError {
     if (g.token().isEmpty()) {
-      throw new NodeError("The Gotify service '" + service + "' has no App token");
+      throw new NotSetUp("Gotify is not set up yet: the service '" + service + "' needs its App token.");
     }
     if (!g.token().matches("[A-Za-z0-9._~-]{4,100}")) {
       throw new NodeError("The App token of the Gotify service '" + service

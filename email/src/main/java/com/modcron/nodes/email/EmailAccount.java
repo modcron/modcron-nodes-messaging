@@ -3,6 +3,7 @@ package com.modcron.nodes.email;
 
 import com.modcron.node.Field;
 import com.modcron.node.FieldKind;
+import com.modcron.kit.NotSetUp;
 import com.modcron.node.NodeError;
 import com.modcron.node.NodeHost;
 import com.modcron.node.ServiceType;
@@ -209,7 +210,9 @@ public record EmailAccount(
         throws NodeError {
       String h = host == null ? "" : host.strip();
       if (h.isEmpty()) {
-        throw new NodeError("The Email account has no " + kind + " server");
+        throw new NotSetUp(
+            "Email is not set up yet: the account needs "
+                + (kind.equals("IMAP") ? "an IMAP server (for Mail In)." : "an SMTP server (for Send Email)."));
       }
       if (h.contains("/") || h.contains("@") || h.contains("?") || h.contains(" ")
           || (h.indexOf(':') >= 0 && !h.startsWith("[") && h.indexOf(':') == h.lastIndexOf(':'))) {

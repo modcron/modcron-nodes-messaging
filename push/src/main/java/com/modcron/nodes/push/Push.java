@@ -2,6 +2,7 @@
 package com.modcron.nodes.push;
 
 import com.modcron.kit.CallFailed;
+import com.modcron.kit.NotSetUp;
 import com.modcron.kit.KitAnswer;
 import com.modcron.kit.KitHttp;
 import com.modcron.kit.Why;
@@ -187,11 +188,15 @@ public class Push implements ProcessNode<Push.Config> {
 
   private volatile KitHttp keeper; // holds the plugin's shared connections while the node runs
   private volatile boolean alarmRaised;
+  private volatile boolean statusSaid;
 
   @Override
   public void start(NodeHost<Config> host) throws Exception {
     try {
       keeper = backend(host).client(host, 1);
+    } catch (NotSetUp e) {
+      host.statusText(e.getMessage()); // waiting for a person, nothing is wrong: no alarm
+      statusSaid = true;
     } catch (NodeError | IllegalArgumentException e) {
       host.alarm(Why.of(e));
       host.log().error(Why.of(e));
@@ -316,6 +321,10 @@ public class Push implements ProcessNode<Push.Config> {
       return Outputs.to("out", Support.write(in, c.resultPath(), out.shown()));
     }
     ObjectNode r = send(host, backend, out);
+    if (statusSaid) {
+      statusSaid = false;
+      host.statusText(null); // it is set up now
+    }
     if (alarmRaised) {
       alarmRaised = false;
       host.clearAlarm();

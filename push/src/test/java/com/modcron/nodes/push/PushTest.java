@@ -286,6 +286,18 @@ class PushTest {
     assertThat(p.total()).isZero();
   }
 
+  @Test
+  void aServiceWithNoAppTokenYetIsNotSetUpYetInTheStatusNotAnAlarm() {
+    try (NodeHarness h = NodeHarness.of(Push.class).config(Map.of("service", "pushover", "pushover", "po", "text", "t"))
+        .service("po", new PushoverAccount("", FakePush.PO_USER, null, p.pushover.base())).start()) {
+      assertThat(h.report().statusText()).isEqualTo("Pushover is not set up yet: the service 'po' needs its App token.");
+      assertThat(h.alarm()).isNull();
+      h.send("{}");
+      assertThat(h.nextError().error().what()).isEqualTo("Pushover is not set up yet: the service 'po' needs its App token.");
+    }
+    assertThat(p.total()).isZero();
+  }
+
   // ---------------------------------------------------------------- each service's own errors
 
   @Test
