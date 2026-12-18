@@ -88,6 +88,7 @@ class TelegramInTest {
     try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
       assertThat(ids(h)).containsExactly(1000L, 1001L, 1002L);
       h.restart(); // as a server restart or an upgrade does: node context stays
+      h.advance(java.time.Duration.ZERO); // the poll at start is a tick of the engine's schedule
       Rounds.quiet();
       t.message(111, "after 1");
       t.message(111, "after 2");
@@ -510,6 +511,7 @@ class TelegramInTest {
     try (NodeHarness h = Rounds.started(b)) {
       assertThat(ids(h)).containsExactly(1000L, 1001L, 1002L);
       h.restart(); // the stop leaves a place and no bot number, as 0.1.0 did; then 0.2 starts
+      h.advance(java.time.Duration.ZERO); // the poll at start is a tick of the engine's schedule
       Rounds.quiet();
       t.message(111, "after");
       Rounds.until(() -> h.received("out").size() >= 4);
