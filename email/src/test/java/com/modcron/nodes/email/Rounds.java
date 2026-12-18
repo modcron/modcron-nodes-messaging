@@ -18,9 +18,29 @@ final class Rounds {
   /** Starts the harness and waits until Mail In has saved its first place. */
   static NodeHarness started(NodeHarness.Builder b) {
     NodeHarness h = b.start();
+    firstLook(h);
     until(() -> place(h) != null);
     pause(300); // the look after it has begun its wait
     return h;
+  }
+
+  /**
+   * The poll at start is a tick of the engine's schedule, run when the clock advances, on the thread
+   * that advances. A server runs each tick on a thread of its own, and Mail In's first look may
+   * hold an IDLE until mail comes: so the clock advances here on a thread of its own, and the test
+   * goes on. The test's own later advances wait for that look to end (the clock is held while a
+   * tick runs): they are only made where the look does not hold.
+   */
+  static void firstLook(NodeHarness h) {
+    Thread.ofVirtual().name("test-clock").start(() -> h.advance(Duration.ZERO));
+  }
+
+  /**
+   * After an enable: the first look of a trigger enabled again is one interval on, a tick of the
+   * engine's schedule like the one at start, run on a thread of its own for the same reason.
+   */
+  static void nextLook(NodeHarness h) {
+    Thread.ofVirtual().name("test-clock").start(() -> h.advance(MailIn.RETRY_STEP));
   }
 
   /** The place saved, or null. */
