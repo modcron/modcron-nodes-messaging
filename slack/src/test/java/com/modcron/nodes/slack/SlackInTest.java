@@ -308,12 +308,15 @@ class SlackInTest {
   // ---------------------------------------------------------------- the service
 
   @Test
-  void aServiceWithNoSigningSecretIsNotSetUpYetNoAlarmAndRefusesEveryRequest() {
+  void aServiceWithNoSigningSecretIsNotSetUpYetNoAlarmAndRefusesEveryRequest() throws Exception {
     try (NodeHarness h =
         NodeHarness.of(SlackIn.class)
             .config(Map.of("bot", "bot", "path", PATH))
             .service("bot", new SlackBot(FakeSlack.TOKEN, null, s.base()))
             .start()) {
+      for (int i = 0; i < 100 && h.report().statusText() == null; i++) {
+        Thread.sleep(50); // the node starts on its own thread: wait for its status
+      }
       assertThat(h.report().statusText())
           .isEqualTo(
               "Slack is not set up yet: the bot service 'bot' needs the app's Signing Secret (Basic Information page).");

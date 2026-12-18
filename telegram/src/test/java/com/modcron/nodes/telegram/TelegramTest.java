@@ -452,10 +452,14 @@ class TelegramTest {
   }
 
   @Test
-  void aServiceThatHadNoTokenAtStartWorksOnceItHasOne() {
+  void aServiceThatHadNoTokenAtStartWorksOnceItHasOne() throws Exception {
     NodeHarness.Builder b =
         t.node(Map.of("text", "hello")).service("bot", new TelegramBot("", t.base()));
     try (NodeHarness h = b.start()) {
+      h.advance(java.time.Duration.ZERO); // the first tick of the engine's schedule runs
+      for (int i = 0; i < 100 && h.report().statusText() == null; i++) {
+        Thread.sleep(50); // the node starts on its own thread: wait for its status
+      }
       String words =
           "Telegram is not set up yet: the bot service 'bot' needs its bot token (from @BotFather).";
       assertThat(h.report().statusText()).isEqualTo(words); // the node's status, not an alarm
