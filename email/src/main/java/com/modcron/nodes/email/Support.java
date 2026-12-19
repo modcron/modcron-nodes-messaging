@@ -160,13 +160,13 @@ final class Support {
       return bytes + (bytes == 1 ? " byte" : " bytes");
     }
     if (bytes < MIB) {
-      return (bytes + 1023) / 1024 + " KiB";
+      return (bytes + 1023) / 1024 + " KB";
     }
     double m = bytes / (double) MIB;
     return (m == Math.rint(m)
             ? String.valueOf((long) m)
             : String.format(Locale.ROOT, "%.1f", m))
-        + " MiB";
+        + " MB";
   }
 
   /** The secret {@link #keyed} uses, made when this plugin is loaded. */

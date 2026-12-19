@@ -296,12 +296,12 @@ public class Telegram implements ProcessNode<Telegram.Config> {
                       + " Telegram In update. May use {{path}}.")
           String fileId,
       @Field(
-              label = "Largest file (MiB)",
+              label = "Largest file (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "8",
               showWhen = "operation=" + GET_FILE,
               help =
-                  "The largest file downloaded, in MiB: 1 to 20 (Telegram lets a bot download up"
+                  "The largest file downloaded, in MB: 1 to 20 (Telegram lets a bot download up"
                       + " to 20 MB). A larger file is refused in words, before it is downloaded"
                       + " where Telegram says its size. The file is held in the server's working"
                       + " memory while the Modcron message goes on.")
@@ -1014,7 +1014,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
                   "downloadLimitMib",
                   "From 1 to "
                       + MAX_DOWNLOAD_MIB
-                      + " MiB: Telegram lets a bot download up to 20 MB."));
+                      + " MB: Telegram lets a bot download up to 20 MB."));
         }
       }
       default -> {}

@@ -213,7 +213,7 @@ class SendEmailTest {
         NodeHarness h = fake(f, send("largestEmailMib", 1, "allAttachments", true)).start()) {
       h.send(h.message("{}").withAttachment("big.bin", "application/octet-stream", new byte[1_000_000]));
       assertThat(h.nextError().error().what())
-          .matches("The email is 1\\.3 MiB as it would be sent, larger than Largest email \\(1 MiB\\); nothing was sent");
+          .matches("The email is 1\\.3 MB as it would be sent, larger than Largest email \\(1 MB\\); nothing was sent");
       assertThat(f.connections.get()).isZero();
     }
   }
@@ -292,7 +292,7 @@ class SendEmailTest {
             "text: Give the text, the HTML or an attachment to send.",
             "headers: Header field 1 Subject is set by the node itself: use its own field",
             "headers: Header field 2 'Bad Name' is not a header field name (letters, digits and - , no spaces or colon)",
-            "largestEmailMib: From 1 to 128 MiB.",
+            "largestEmailMib: From 1 to 128 MB.",
             "resultPath: Not a valid path.");
   }
 

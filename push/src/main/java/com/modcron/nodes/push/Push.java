@@ -40,7 +40,7 @@ import tools.jackson.databind.node.ObjectNode;
         "Sends a push notification for each Modcron message through Pushover, ntfy or Gotify: choose the"
             + " service, then give a title, the text, a priority on one scale (lowest, low, normal, high,"
             + " urgent, which each service gets in its own numbers), a link to open, and an attachment"
-            + " where the service takes one (Pushover: an image up to 5 MiB; ntfy: any file, streamed, so a"
+            + " where the service takes one (Pushover: an image up to 5 MB; ntfy: any file, streamed, so a"
             + " large one costs no more working memory than a small one; Gotify: none, and a flow that gives"
             + " one gets a refusal in words). Each field may use {{path}}. The service's id for the push"
             + " is written to the result path. Push never sends again once the service may have taken the"
@@ -164,17 +164,17 @@ public class Push implements ProcessNode<Push.Config> {
               templates = true,
               help =
                   "Optional. The name of one of the Modcron message's attachments to push along: an image for"
-                      + " Pushover (up to 5 MiB), any file for ntfy (its text then goes in a header field: at most 2048"
+                      + " Pushover (up to 5 MB), any file for ntfy (its text then goes in a header field: at most 2048"
                       + " bytes, refused in words when longer). Gotify takes none and refuses in words."
                       + " A name the Modcron message does not have is refused in words. May use {{path}}.")
           String attachment,
       @Field(
-              label = "Largest attachment (MiB)",
+              label = "Largest attachment (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "15",
               help =
-                  "The largest attachment pushed, 1 to 50 MiB; a larger one is refused in words before anything is"
-                      + " sent. ntfy's own limit is 15 MiB unless its server says otherwise; Pushover's is 5 MiB.")
+                  "The largest attachment pushed, 1 to 50 MB; a larger one is refused in words before anything is"
+                      + " sent. ntfy's own limit is 15 MB unless its server says otherwise; Pushover's is 5 MB.")
           Integer largestAttachmentMib,
       @Field(
               label = "Result path",
@@ -253,7 +253,7 @@ public class Push implements ProcessNode<Push.Config> {
     }
     Integer mib = c.largestAttachmentMib();
     if (mib != null && (mib < 1 || mib > MOST_ATTACHMENT_MIB)) {
-      problems.add(Problem.error("largestAttachmentMib", "From 1 to " + MOST_ATTACHMENT_MIB + " MiB."));
+      problems.add(Problem.error("largestAttachmentMib", "From 1 to " + MOST_ATTACHMENT_MIB + " MB."));
     }
     Support.checkResultPath(c.resultPath(), problems);
     return problems;

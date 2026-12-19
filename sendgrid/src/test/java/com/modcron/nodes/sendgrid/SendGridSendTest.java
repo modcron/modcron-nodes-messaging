@@ -169,7 +169,7 @@ class SendGridSendTest {
     try (NodeHarness h = s.send(Map.of("allAttachments", true, "largestEmailMib", 1)).start()) {
       h.send(h.message("{}").withAttachment("big", "application/octet-stream", new byte[850 * 1024])); // 1.1 MiB as base64
       String what = h.nextError().error().what();
-      assertThat(what).startsWith("The email is 1.1 MiB as it would be sent").contains("larger than Largest email (1 MiB)").endsWith("nothing was sent");
+      assertThat(what).startsWith("The email is 1.1 MB as it would be sent").contains("larger than Largest email (1 MB)").endsWith("nothing was sent");
       h.send(h.message("{}").withAttachment("ok", "application/octet-stream", new byte[700 * 1024]));
       h.next("out");
     }

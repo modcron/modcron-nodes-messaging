@@ -197,13 +197,13 @@ public class Discord implements ProcessNode<Discord.Config> {
                       + " Discord message (one file).")
           String attachment,
       @Field(
-              label = "Largest file (MiB)",
+              label = "Largest file (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "6",
               showWhen = "operation=" + SEND + "|" + EDIT,
               help =
-                  "The largest file uploaded, in MiB: 1 to 100. Discord's own limit depends on the"
-                      + " server (10 MiB for most). The default, 6, is what the smallest Modcron"
+                  "The largest file uploaded, in MB: 1 to 100. Discord's own limit depends on the"
+                      + " server (10 MB for most). The default, 6, is what the smallest Modcron"
                       + " server (128 MB) takes with other work going on; on a larger server raise"
                       + " it. A larger file is refused in words before anything is sent.")
           Integer fileLimitMib,
@@ -661,7 +661,7 @@ public class Discord implements ProcessNode<Discord.Config> {
     }
     Integer mib = c.fileLimitMib();
     if (mib != null && (mib < 1 || mib > 100)) {
-      problems.add(Problem.error("fileLimitMib", "From 1 to 100 MiB."));
+      problems.add(Problem.error("fileLimitMib", "From 1 to 100 MB."));
     }
     int rows = c.embeds() == null ? 0 : c.embeds().size();
     if (rows > MAX_EMBEDS) {

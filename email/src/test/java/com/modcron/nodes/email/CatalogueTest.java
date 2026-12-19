@@ -168,4 +168,26 @@ class CatalogueTest {
         .startsWith("The Modcron server has its own copy of Jakarta Mail (jakarta.mail-api-2.1.5.jar), Angus Mail (angus-mail-2.0.5.jar)")
         .endsWith("nothing was sent or read");
   }
+
+  @Test
+  void sizesAreSaidInMbAndKbNeverMibOrKib() {
+    for (NodeTypeInfo t : load()) {
+      org.assertj.core.api.Assertions.assertThat(String.valueOf(t.description()))
+          .as(t.id())
+          .doesNotContainPattern("[KMG]iB");
+      unitsOf(t.id(), t.fields());
+    }
+  }
+
+  private static void unitsOf(String where, java.util.List<com.modcron.engine.FieldInfo> fields) {
+    if (fields == null) {
+      return;
+    }
+    for (var f : fields) {
+      org.assertj.core.api.Assertions.assertThat(f.label() + " / " + f.help())
+          .as(where + "." + f.name())
+          .doesNotContainPattern("[KMG]iB");
+      unitsOf(where + "." + f.name(), f.fields());
+    }
+  }
 }

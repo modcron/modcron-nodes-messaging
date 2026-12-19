@@ -119,12 +119,12 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
                       + " larger one stays a reference (files[n].notDownloaded says why).")
           Boolean downloadFiles,
       @Field(
-              label = "Largest file (MiB)",
+              label = "Largest file (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "8",
               showWhen = "downloadFiles=true",
               help =
-                  "The largest file downloaded, in MiB: 1 to 20 (Telegram lets a bot download up"
+                  "The largest file downloaded, in MB: 1 to 20 (Telegram lets a bot download up"
                       + " to 20 MB). It is held in the server's working memory while the Modcron"
                       + " message is sent.")
           Integer downloadLimitMib) {}
@@ -146,7 +146,7 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
       problems.add(
           Problem.error(
               "downloadLimitMib",
-              "From 1 to " + MAX_DOWNLOAD_MIB + " MiB: Telegram lets a bot download up to 20 MB."));
+              "From 1 to " + MAX_DOWNLOAD_MIB + " MB: Telegram lets a bot download up to 20 MB."));
     }
     if (c.allowedChats() != null) {
       for (String chat : c.allowedChats()) {

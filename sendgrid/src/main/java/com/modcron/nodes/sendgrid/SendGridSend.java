@@ -216,12 +216,12 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
                       + " not use. May use {{path}}.")
           String sendAt,
       @Field(
-              label = "Largest email (MiB)",
+              label = "Largest email (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "25",
               help =
                   "The largest email sent, with its attachments as they are written in the request"
-                      + " (base64: about a third larger than the files): 1 to 30 MiB. A larger one is"
+                      + " (base64: about a third larger than the files): 1 to 30 MB. A larger one is"
                       + " refused in words before anything is sent. SendGrid itself takes 30 MB.")
           Integer largestEmailMib,
       @Field(
@@ -324,7 +324,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
     }
     Integer mib = c.largestEmailMib();
     if (mib != null && (mib < 1 || mib > MOST_MIB)) {
-      problems.add(Problem.error("largestEmailMib", "From 1 to " + MOST_MIB + " MiB."));
+      problems.add(Problem.error("largestEmailMib", "From 1 to " + MOST_MIB + " MB."));
     }
     Support.checkResultPath(c.resultPath(), problems);
     return problems;

@@ -273,11 +273,11 @@ class TelegramInTest {
           .isEqualTo("small.pdf");
       JsonNode big = got.get(1).payload().path("files").get(0);
       assertThat(big.path("notDownloaded").asString())
-          .isEqualTo("It is 2 MiB, larger than the 1 MiB limit");
+          .isEqualTo("It is 2 MB, larger than the 1 MB limit");
       assertThat(got.get(1).attachments()).isEmpty();
       JsonNode unsized = got.get(2).payload().path("files").get(0);
       assertThat(unsized.path("notDownloaded").asString())
-          .isEqualTo("It is larger than the 1 MiB limit");
+          .isEqualTo("It is larger than the 1 MB limit");
       assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getFile"))
           .extracting(s -> s.q("file_id"))
           .containsExactly("doc-1000", "doc-1002");

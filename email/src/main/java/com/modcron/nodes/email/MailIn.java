@@ -159,11 +159,11 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
                       + " type, size).")
           Boolean attachments,
       @Field(
-              label = "Largest email (MiB)",
+              label = "Largest email (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "25",
               help =
-                  "The largest mail read whole, with its attachments, in MiB: 1 to 128. A larger"
+                  "The largest mail read whole, with its attachments, in MB: 1 to 128. A larger"
                       + " one, or one larger than this server's working memory can hold, is"
                       + " emitted with its header fields only, notFetched saying why, and is left"
                       + " as it is (not marked read or moved) for a person to look at.")
@@ -219,7 +219,7 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
     }
     Integer mib = c.largestEmailMib();
     if (mib != null && (mib < 1 || mib > MOST_MIB)) {
-      problems.add(Problem.error("largestEmailMib", "From 1 to " + MOST_MIB + " MiB."));
+      problems.add(Problem.error("largestEmailMib", "From 1 to " + MOST_MIB + " MB."));
     }
     Integer every = c.checkEverySeconds();
     if (every != null && (every < 10 || every > 3600)) {

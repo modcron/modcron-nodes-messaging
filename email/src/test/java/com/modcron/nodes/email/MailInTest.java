@@ -243,7 +243,7 @@ class MailInTest {
       assertThat(subjects(h)).containsExactly("small 1", "too big", "small 2");
       JsonNode big = h.received("out").get(1).payload();
       assertThat(big.path("notFetched").asString())
-          .startsWith("The email is 2.6 MiB, larger than Largest email (1 MiB): its header fields only")
+          .startsWith("The email is 2.6 MB, larger than Largest email (1 MB): its header fields only")
           .endsWith("it is left as it is (not marked read or moved)");
       assertThat(big.path("text").isNull()).isTrue();
       assertThat(big.path("from").path("address").asString()).isEqualTo("sender@example.org");
@@ -260,7 +260,7 @@ class MailInTest {
       Rounds.out(h, 1);
       assertThat(h.received("out").getFirst().payload().path("notFetched").asString())
           .contains("larger than this server can hold to read one email (reading it needs about")
-          .contains("the server's working memory is 16 MiB)");
+          .contains("the server's working memory is 16 MB)");
     }
   }
 
@@ -520,7 +520,7 @@ class MailInTest {
             "folder: Give the folder to read, such as INBOX.",
             "moveTo: Give the folder to move mail to.",
             "firstStart: Choose new mail only or unread mail too.",
-            "largestEmailMib: From 1 to 128 MiB.",
+            "largestEmailMib: From 1 to 128 MB.",
             "checkEverySeconds: From 10 to 3600 seconds.");
   }
 }

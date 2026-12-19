@@ -314,7 +314,7 @@ class DiscordTest {
         node(with("webhook", "hook", "attachment", "big.bin", "fileLimitMib", 1)).start()) {
       h.send(h.message(FROM_DISCORD_IN).withAttachment("big.bin", "application/octet-stream", new byte[1024 * 1024 + 1]));
       assertThat(h.nextError().error().what())
-          .isEqualTo("The attachment 'big.bin' is 1.0 MiB; this node uploads at most 1 MiB (Largest file)");
+          .isEqualTo("The attachment 'big.bin' is 1.0 MB; this node uploads at most 1 MB (Largest file)");
       h.send(FROM_DISCORD_IN);
       assertThat(h.nextError().error().what())
           .isEqualTo("The Modcron message has no attachment named 'big.bin' (it has none)");

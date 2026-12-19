@@ -60,7 +60,7 @@ What people send the bot, as one Modcron message per **update**. It uses **long 
 | Bot | the Telegram bot service |
 | Updates | which updates to receive: `message`, `edited_message`, `channel_post`, `callback_query` (a press of a button the bot sent). Default: message and callback_query |
 | Allowed chats | optional chat ids (`123456789`, `-1001234567890`) or usernames (`@channel`). Updates from other chats are dropped, and the node log counts them. **Anyone can find and message a bot**: name the chats here for any flow that acts on commands. |
-| Download files | off: files are references only (`fileId`, size, name). On: each file up to *Largest file (MiB)* (default 8, at most 20, Telegram's limit for bots) is downloaded and put on the Modcron message as an attachment. A larger file stays a reference, and `notDownloaded` says why. |
+| Download files | off: files are references only (`fileId`, size, name). On: each file up to *Largest file (MB)* (default 8, at most 20, Telegram's limit for bots) is downloaded and put on the Modcron message as an attachment. A larger file stays a reference, and `notDownloaded` says why. |
 
 The payload has the same shape for every kind of update:
 
@@ -92,7 +92,7 @@ One operation per Modcron message. The **Chat** defaults to `{{payload.chat.id}}
 | edit message | `editMessageText` | the Telegram message id defaults to `{{payload.messageId}}` |
 | delete message | `deleteMessage` | |
 | answer callback query | `answerCallbackQuery` | defaults to `{{payload.callbackQueryId}}`; the text (up to 200) is the notice Telegram shows; *Show as alert* |
-| get file | `getFile`, then the file | downloads into an attachment, up to *Largest file (MiB)* (default 8, at most 20). A larger file is refused in words, before the download when Telegram gives its size. |
+| get file | `getFile`, then the file | downloads into an attachment, up to *Largest file (MB)* (default 8, at most 20). A larger file is refused in words, before the download when Telegram gives its size. |
 | get chat | `getChat` | |
 
 - **Errors** go to the error output in Telegram's words: `Telegram answered 403: Forbidden: bot was blocked by the user`.
@@ -133,7 +133,7 @@ Receives what people do with your application, as one Modcron message per intera
 | Answer only the person | the "thinking" of a command, and the answer that replaces it, is shown only to the person who used it. Discord decides this with the first answer. |
 
 - **Every request is checked.** Discord signs each request with the application's key (Ed25519, over the timestamp header and the body exactly as received). A request without the signature headers, with a signature that is not Discord's, or whose timestamp is not within 5 minutes of now is refused **401** (Discord requires this) and counted in the node log. The check uses the Java platform's own Ed25519; no library.
-- **Size and memory.** A request over 1 MiB (an interaction is a few KiB) is refused 413 in words before it is read. The one that is read is held under the server's working memory, and a server with none to give answers 503 in words and takes nothing into the flow.
+- **Size and memory.** A request over 1 MB (an interaction is a few KB) is refused 413 in words before it is read. The one that is read is held under the server's working memory, and a server with none to give answers 503 in words and takes nothing into the flow.
 - **Discord's PING** is answered with a PONG at once.
 - **Answered within 3 seconds, by the node itself.** A command or a form is answered "thinking" (Discord shows *the application is thinking*), a button press or menu choice is acknowledged silently, and the interaction goes into the flow. The flow answers with the **Discord** node set to send by *interaction*, which uses `payload.token` and `payload.applicationId` and may answer for 15 minutes. If the flow is backed up the request is answered 503 in words and nothing is sent into the flow.
 - **Autocomplete** requests are answered with no choices and not sent into the flow.
@@ -160,7 +160,7 @@ One operation per Modcron message: **send message**, **edit message**, **delete 
 | bot | a Discord bot service, and a *Channel* ID (default `{{payload.channelId}}`) | any channel the bot may write in; *Reply to* a Discord message ID |
 | interaction | a Discord application service; `payload.token` of a Discord In message | follow-up to the "thinking" (the first follow-up takes its place); an empty *Discord message ID* when editing means that first answer; *Only visible to the person* |
 
-- **A Discord message** has *Text* (up to 2000 characters), *Embeds* (rows with title, description, link, colour, author, footer, pictures and fields, and/or *Embeds as JSON* in Discord's own shape; up to 10 and 6000 characters in all, each part within Discord's limits), and one file (*Attachment*, up to *Largest file (MiB)*, default 6, at most 100). Everything is checked against Discord's limits in words before anything is sent.
+- **A Discord message** has *Text* (up to 2000 characters), *Embeds* (rows with title, description, link, colour, author, footer, pictures and fields, and/or *Embeds as JSON* in Discord's own shape; up to 10 and 6000 characters in all, each part within Discord's limits), and one file (*Attachment*, up to *Largest file (MB)*, default 6, at most 100). Everything is checked against Discord's limits in words before anything is sent.
 - **Nobody is pinged by default.** *Allowed mentions* is `none`, `users and roles` or `everyone too`. With `none` the text still shows a mention but nobody is notified, which is the safe choice for text that came from outside.
 - **Result.** Discord's own message (with its `id`) goes to the **Result path** (default `payload.discord`, which keeps the rest of the payload); a delete writes `{deleted: true, id}`. Feed the id to a later edit or delete: *Discord message ID* defaults to `{{payload.discord.id}}`.
 - **Errors** go to the error output in Discord's words: `Discord answered 404: Unknown Channel (10003). The channel does not exist, or the bot cannot see it`, and for a refused form, where it went wrong: `Discord answered 400: Invalid Form Body (50035): embeds[0].title: Must be 256 or fewer in length.`
@@ -212,7 +212,7 @@ The new mail in one folder, one Modcron message per email, oldest first.
 | After emitting | `mark read` (default), `move` (to *Move to folder*, which must exist) or `leave` (the folder is opened read-only) |
 | On first start | `new mail only` (default): mail arriving from then on; `unread mail too`: also the unread mail already there, oldest first, at most the newest 5,000 |
 | Attachments | on (default): each becomes an attachment of the Modcron message; off: listed only |
-| Largest email (MiB) | 1 to 128, default 25: the largest mail read whole |
+| Largest email (MB) | 1 to 128, default 25: the largest mail read whole |
 | Use IDLE, Check every (seconds) | IDLE where the server offers it (mail arrives in seconds); else, or when off, a look every 60 s (10 to 3600) |
 
 ```json
@@ -229,7 +229,7 @@ The new mail in one folder, one Modcron message per email, oldest first.
 ```
 
 Lines of `text` and `html` end in a line feed. `headers` holds every header field (lower-case names, each a list of
-values, up to 64 KiB; `headersCut` says when more was left out).
+values, up to 64 KB; `headersCut` says when more was left out).
 
 - **Nothing lost, nothing marked that was not emitted.** The saved place is the folder's UIDVALIDITY and the highest
   UID read. Bodies are only peeked at, so reading never marks a mail read. A mail is marked read or moved only after
@@ -264,7 +264,7 @@ One email per Modcron message. Every field but the account may use `{{path}}`.
 | Attachments, All attachments | names of the Modcron message's attachments, or all of them; streamed into the mail as it is written |
 | From, Reply-To | optional; From defaults to the account's |
 | Header fields | your own, such as `In-Reply-To: {{payload.messageId}}` and `References` to answer in a thread. Fields the node sets itself (From, To, Subject, Message-ID, Content-Type …) cannot be set, and a value with a line break is refused. |
-| Largest email (MiB) | 1 to 128, default 25, the mail as written (attachments about a third larger than the files) |
+| Largest email (MB) | 1 to 128, default 25, the mail as written (attachments about a third larger than the files) |
 | Result path | default `payload.email`: `{messageId, accepted, rejected: [{address, reason}], serverAnswer, size}` |
 
 - **Never sent twice.** A connection that was never made is tried again (three tries). From the moment the sender is
@@ -287,8 +287,8 @@ connection that goes silent, two flows at once (two accounts read while Send Ema
 without the password in any word, after emitting (mark read, move, leave), first start, large mail, the saved place
 of an earlier run, a lost SMTP answer never sent again, refused recipients and mails, STARTTLS not offered, TLS with
 and without checking the certificate, and simulate sending nothing. The **limit test** runs two flows at once in a JVM
-with a 128 MB heap: Send Email sending 200 small mails and two with a 6 MiB attachment, two Mail In nodes reading
-them, and a 12 MiB mail such a server cannot read (header only, in words); the result must be results or refusals
+with a 128 MB heap: Send Email sending 200 small mails and two with a 6 MB attachment, two Mail In nodes reading
+them, and a 12 MB mail such a server cannot read (header only, in words); the result must be results or refusals
 in words, never an exit. `PluginJarIT` loads the built jar from a plugin folder into an engine with no other mail
 library on the class path, sends and reads mail through it with the libraries from its `lib/`, and checks its old
 class loader is collected after an upgrade; `OtherMailLibrariesIT` checks that a server with its own copy of the mail
@@ -342,7 +342,7 @@ What people say to the app, through Slack's **Events API**: Slack calls an addre
 
 `threadTs`, `subtype`, `botId`, `files` and `blocks` are there only when Slack sent them. Files are references: nothing is downloaded.
 
-- **Only Slack is heard.** Every request must carry Slack's signature (`X-Slack-Signature`, HMAC-SHA256 of `v0:<timestamp>:<body>` with the signing secret) and a timestamp within five minutes of the server's clock; anything else is answered 401 and counted in the node log (at most one log line in ten seconds). The body is read as JSON only after the signature is checked. A service with no signing secret is *not set up yet*: the node's status says so (no alarm) and every request is answered 503. A body over 2 MiB is refused with 413.
+- **Only Slack is heard.** Every request must carry Slack's signature (`X-Slack-Signature`, HMAC-SHA256 of `v0:<timestamp>:<body>` with the signing secret) and a timestamp within five minutes of the server's clock; anything else is answered 401 and counted in the node log (at most one log line in ten seconds). The body is read as JSON only after the signature is checked. A service with no signing secret is *not set up yet*: the node's status says so (no alarm) and every request is answered 503. A body over 2 MB is refused with 413.
 - **Slack is answered at once.** Slack wants an answer within three seconds, so Slack In answers 200 as soon as the flow has taken the event, without waiting for what the flow does with it. A flow that is backed up answers 503 with `Retry-After`, and Slack sends the event again.
 - **A repeat is not sent twice.** Slack sends an event again when it got no answer in time. Slack In remembers the last 5,000 event ids and answers a repeat 200 without sending it. A restart forgets them, so a repeat that arrives after a restart is sent again.
 - **What is not sent.** Edits, deletions, joins and other changes to a Slack message are answered 200 and dropped, as are events of a kind not picked in *Events*. Slack's `app_rate_limited` notice (the app got more than 30,000 events an hour, and Slack paused them for a minute) is written to the node log.
@@ -367,7 +367,7 @@ The **Channel** defaults to `{{payload.channel}}`, so *Slack In → Slack Send* 
 
 ### Tests
 
-The tests run against the kit's `FakeService` standing in for Slack's Web API, and `slack.com` is never called. They cover the signature (also Slack's documented example), a stale, future, missing or wrong one, the challenge, repeats, a backed-up flow, allowed channels, other bots and the bot's own messages, posts with blocks and threads, Slack's error codes in words, 429 with `Retry-After`, no resend after a lost connection, each step of an upload, simulation, and that the bot token and signing secret never appear in a log line, an error, an alarm or a payload. The **limit test** runs Slack In with a burst of 1,000 signed events and Slack Send uploading a 12 MiB file, at once, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`). The result must be a result or a refusal in words, never an exit.
+The tests run against the kit's `FakeService` standing in for Slack's Web API, and `slack.com` is never called. They cover the signature (also Slack's documented example), a stale, future, missing or wrong one, the challenge, repeats, a backed-up flow, allowed channels, other bots and the bot's own messages, posts with blocks and threads, Slack's error codes in words, 429 with `Retry-After`, no resend after a lost connection, each step of an upload, simulation, and that the bot token and signing secret never appear in a log line, an error, an alarm or a payload. The **limit test** runs Slack In with a burst of 1,000 signed events and Slack Send uploading a 12 MB file, at once, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`). The result must be a result or a refusal in words, never an exit.
 
 ## SendGrid
 
@@ -400,7 +400,7 @@ One email per Modcron message. Every field but the account may use `{{path}}`.
 | Template ID, Template data | optional: a dynamic template (`d-` and 32 letters or digits) and its data, a JSON object written in the field or a path to one in the Modcron message. The template then gives the content, and the subject unless one is given. |
 | Categories | up to 10, one per line, which SendGrid's statistics group emails by |
 | Send at | optional: a date and time with its offset, or Unix seconds; not in the past, at most 72 hours ahead |
-| Largest email (MiB) | 1 to 30, default 25 (Send Email's): the request as it is sent, attachments as base64 (about a third larger than the files) |
+| Largest email (MB) | 1 to 30, default 25 (Send Email's): the request as it is sent, attachments as base64 (about a third larger than the files) |
 | Result path | default `payload.email` (Send Email's): `{messageId, size}` |
 
 - **Result.** `messageId` is SendGrid's `X-Message-Id`. SendGrid answers 202: it has *taken* the email, which is not yet *delivered*; delivery is in SendGrid's Email Activity.
@@ -411,7 +411,7 @@ One email per Modcron message. Every field but the account may use `{{path}}`.
 
 ### Tests
 
-The tests run against the kit's `FakeService` standing in for SendGrid's web API, and `sendgrid.com` is never called. They cover the request's fields, the attachments' bytes through base64 (sizes around a block), a dynamic template with its data, a time to send at, every refusal before sending, 400 field by field, 401 and the two kinds of 403 with the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500 and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the API key never appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, each sending an email with a 16 MiB attachment, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and an email over *Largest email*. The result must be a result or a refusal in words, never an exit.
+The tests run against the kit's `FakeService` standing in for SendGrid's web API, and `sendgrid.com` is never called. They cover the request's fields, the attachments' bytes through base64 (sizes around a block), a dynamic template with its data, a time to send at, every refusal before sending, 400 field by field, 401 and the two kinds of 403 with the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500 and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the API key never appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, each sending an email with a 16 MB attachment, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and an email over *Largest email*. The result must be a result or a refusal in words, never an exit.
 
 ## Twilio
 
@@ -468,7 +468,7 @@ Put it right after an **HTTP In** node (the standard one; it holds the address a
 The signature is Twilio's documented one: HMAC-SHA1, with the Auth token, of the URL followed by each form field's name and value (fields sorted by name, values of a repeated name sorted too), compared as base64 in constant time. The signed text uses the *decoded* field values (`Body=Hello World!`, not `Body=Hello+World%21`). The URL is also tried with the standard port written out or left out, as a proxy may add or drop it.
 
 - **`out`** gets the Modcron message with `payload.twilio` written: `{valid: true, kind: "message" | "status", channel: "sms" | "whatsapp", messageSid, accountSid, messagingServiceSid, from, to, body, numMedia, media: [{url, contentType}], profileName, waId, status, errorCode, params}` (what is not in the request is left out), and `params` holds every field Twilio sent, as sent (a repeated one as a list). The rest of the Modcron message, HTTP In's request included, is kept.
-- **`refused`** gets the Modcron message with `payload.twilio` = `{valid: false, refused: "<why, in words>"}`: no `X-Twilio-Signature` header; a signature that does not match (the words say what to check: the exact URL, the Auth token of the account Twilio sends for, a proxy changing the body); a body that is not form fields, over 1 MiB, or with more than 1000 fields; or a JSON body (Twilio's JSON webhooks are signed another way, which this node does not check). The first five refusals, and then every 100th, are written to the node log with a count.
+- **`refused`** gets the Modcron message with `payload.twilio` = `{valid: false, refused: "<why, in words>"}`: no `X-Twilio-Signature` header; a signature that does not match (the words say what to check: the exact URL, the Auth token of the account Twilio sends for, a proxy changing the body); a body that is not form fields, over 1 MB, or with more than 1000 fields; or a JSON body (Twilio's JSON webhooks are signed another way, which this node does not check). The first five refusals, and then every 100th, are written to the node log with a count.
 - **A mistake in the flow is an error, not a refusal**: an account without an Auth token (an API key's secret cannot check webhooks), or no URL.
 - **Repeats.** Twilio's signature has no time in it, so a request someone recorded can be played again. Use `messageSid` to drop one the flow has seen.
 - **Simulated**, it works as in a real run: checking changes nothing outside Modcron.
@@ -491,7 +491,7 @@ Twilio waits about 15 seconds for the answer, so keep the branch between HTTP In
 
 ### Tests
 
-The tests run against the kit's `FakeService` standing in for Twilio's web API, and `twilio.com` is never called; no credential in them is real. They cover the request's form fields and sign-in (token, and API key), the SMS and WhatsApp channels, media and the status callback, every refusal before sending, Twilio's error codes in words with and without the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500, a 503, an answer that cannot be read or has no SID, and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the token, the key secret and the sign-in header never appear in a log line, an error, an alarm or a payload. Signatures are worked out in the tests, with plain `javax.crypto`, from the steps in Twilio's documentation (also Twilio's documented example): shapes with repeated, unsorted and empty fields, a wrong token, URL, field or signature, the standard port written out or left out, a GET, a JSON body, a form over the limits, a changed token. The **limit test** runs, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), two Twilio Send nodes sending the largest Twilio message (1600 characters of four-byte letters, ten 2000-character media URLs), two Twilio Check Signature nodes checking the largest form (1 MiB), and two Sends whose answer is larger than a node reads, at once. The result must be a result or a refusal in words, never an exit.
+The tests run against the kit's `FakeService` standing in for Twilio's web API, and `twilio.com` is never called; no credential in them is real. They cover the request's form fields and sign-in (token, and API key), the SMS and WhatsApp channels, media and the status callback, every refusal before sending, Twilio's error codes in words with and without the alarm, 429 with `Retry-After`, a dropped connection, a 502, a 500, a 503, an answer that cannot be read or has no SID, and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that the token, the key secret and the sign-in header never appear in a log line, an error, an alarm or a payload. Signatures are worked out in the tests, with plain `javax.crypto`, from the steps in Twilio's documentation (also Twilio's documented example): shapes with repeated, unsorted and empty fields, a wrong token, URL, field or signature, the standard port written out or left out, a GET, a JSON body, a form over the limits, a changed token. The **limit test** runs, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), two Twilio Send nodes sending the largest Twilio message (1600 characters of four-byte letters, ten 2000-character media URLs), two Twilio Check Signature nodes checking the largest form (1 MB), and two Sends whose answer is larger than a node reads, at once. The result must be a result or a refusal in words, never an exit.
 
 ## Push
 
@@ -522,8 +522,8 @@ One notification per Modcron message. Title, Text, Link, Link title and Attachme
 | Retry every, Expire after | Pushover's *urgent* only: how often it repeats until acknowledged (30 to 10800 s, default 60) and when it stops (at most 10800 s, default 3600); then Pushover's `receipt` is in the result. Other services ignore them |
 | Link | optional address to open: Pushover's `url`, ntfy's `Click`, Gotify's click action |
 | Link title | Pushover only (100 characters); ntfy and Gotify refuse one in words |
-| Attachment | the name of one of the Modcron message's attachments. **Pushover:** an image up to 5 MiB. **ntfy:** any file, sent as the request's body. **Gotify:** none, so a push that has one is refused in words (nothing is dropped silently) |
-| Largest attachment (MiB) | 1 to 50, default 15 (ntfy's own default limit; its server may say otherwise); a larger file is refused in words before anything is sent |
+| Attachment | the name of one of the Modcron message's attachments. **Pushover:** an image up to 5 MB. **ntfy:** any file, sent as the request's body. **Gotify:** none, so a push that has one is refused in words (nothing is dropped silently) |
+| Largest attachment (MB) | 1 to 50, default 15 (ntfy's own default limit; its server may say otherwise); a larger file is refused in words before anything is sent |
 | Result path | default `payload.push`: `{service, id}` (the id the service gave; Pushover's `receipt` for an urgent push) |
 
 - **Streamed.** An attachment is read from the Modcron message into the request as it is sent, never held whole: a large one costs no more working memory than a small one.
@@ -534,4 +534,4 @@ One notification per Modcron message. Title, Text, Link, Link title and Attachme
 
 ### Tests
 
-The tests run against the kit's `FakeService`, with one stand-in for each service; none of the real services is called. They cover each service's request (the form with its tokens, the body and header fields, the JSON), the priority scale in each service's numbers, attachments (an image and a refused type or size, any file for ntfy, none for Gotify), what each service answers to a bad token, user, sign-in, topic or size, 429 with `Retry-After`, a dropped connection, a 502, a 500, an answer too large to read and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that no token appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, one pushing a 14 MiB file through ntfy and one a 4 MiB image through Pushover, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and a file over *Largest attachment*. The result must be a result or a refusal in words, never an exit.
+The tests run against the kit's `FakeService`, with one stand-in for each service; none of the real services is called. They cover each service's request (the form with its tokens, the body and header fields, the JSON), the priority scale in each service's numbers, attachments (an image and a refused type or size, any file for ntfy, none for Gotify), what each service answers to a bad token, user, sign-in, topic or size, 429 with `Retry-After`, a dropped connection, a 502, a 500, an answer too large to read and an answer that never comes (each sent once, said to be maybe sent), a server that cannot be reached, simulation sending nothing, and that no token appears in a log line, an error, an alarm or a payload. The **limit test** runs two nodes at once, one pushing a 14 MB file through ntfy and one a 4 MB image through Pushover, in a JVM with a 128 MB heap (`SmallHeap`, the harness at `smallestServer()`), and a file over *Largest attachment*. The result must be a result or a refusal in words, never an exit.

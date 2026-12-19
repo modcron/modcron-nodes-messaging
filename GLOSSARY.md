@@ -84,7 +84,7 @@ memory can read. `notFetched` says why in words; it is left as it is. _Avoid_: s
 server offers it, renewing it every 5 minutes; else it looks every Check every seconds. _Avoid_: push, subscribe.
 
 **Largest email** — The largest email a node reads whole (Mail In) or sends (Send Email), as written on the wire,
-attachments included: 1 to 128 MiB, 25 by default. Past it a mail is read header only, or not sent, in words.
+attachments included: 1 to 128 MB, 25 by default. Past it a mail is read header only, or not sent, in words.
 _Avoid_: max size, limit (alone).
 
 **Renumbered folder** — A folder whose UIDVALIDITY changed: the server numbered its mail anew, so the UIDs saved mean

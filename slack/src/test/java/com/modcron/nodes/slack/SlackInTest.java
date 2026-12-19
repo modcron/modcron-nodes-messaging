@@ -292,7 +292,7 @@ class SlackInTest {
     try (NodeHarness h = s.in(Map.of()).start()) {
       HttpReply r = post(h, "x".repeat(SlackIn.MAX_BODY + 1));
       assertThat(r.status()).isEqualTo(413);
-      assertThat(h.log()).anyMatch(l -> l.contains("over the 2 MiB taken"));
+      assertThat(h.log()).anyMatch(l -> l.contains("over the 2 MB taken"));
     }
   }
 

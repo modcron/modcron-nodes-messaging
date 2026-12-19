@@ -152,7 +152,7 @@ public final class TwoAtTheLimit {
           }
         }
         System.out.println("Arrived: " + server.arrived().size() + ", fake saw " + fake.seen("POST", FakeDiscord.HOOK).size() + " posts");
-        boolean refusedOk = refused.contains("this node uploads at most 6 MiB");
+        boolean refusedOk = refused.contains("this node uploads at most 6 MB");
         System.out.println("Discord sent " + sent + " of " + BURST);
         System.out.println("The file of 6 MB went up whole: " + fileOk);
         System.out.println("The file over it: " + refused);

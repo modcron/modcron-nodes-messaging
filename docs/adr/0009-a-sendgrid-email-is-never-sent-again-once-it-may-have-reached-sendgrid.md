@@ -12,9 +12,9 @@ and the flow decides. Only a 429 (SendGrid took nothing) is waited out as `Retry
 never made is tried again. The request body is written as it is sent: the JSON up to the attachments is held, and each
 attachment is read from the Modcron message and encoded block by block into the request, with its exact length computed
 beforehand (so a file that changes size while it is read is an error, never a short body). *Largest email* (default 25
-MiB, at most 30) is checked against that length before anything is sent.
+MB, at most 30) is checked against that length before anything is sent.
 Rejected: retrying 5xx answers and time-outs (a duplicate email cannot be recalled); building the request in memory
-(a 25 MiB email would need about three times that on a 128 MB server); sending one email per recipient to avoid a shared
+(a 25 MB email would need about three times that on a 128 MB server); sending one email per recipient to avoid a shared
 `personalizations` entry (it multiplies the sends, and a failure half-way leaves some recipients served).
 
 **Consequences:** A lost answer is an error, not a duplicate. A flow that must deliver retries on its own terms, from the

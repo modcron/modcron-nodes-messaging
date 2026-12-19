@@ -174,12 +174,12 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
                       + " Message-ID, Content-Type and the like) cannot be set here.")
           List<HeaderRow> headers,
       @Field(
-              label = "Largest email (MiB)",
+              label = "Largest email (MB)",
               kind = FieldKind.NUMBER,
               defaultValue = "25",
               help =
                   "The largest email sent, with its attachments as they are written in it (about"
-                      + " a third larger than the files): 1 to 128 MiB. A larger one is refused in"
+                      + " a third larger than the files): 1 to 128 MB. A larger one is refused in"
                       + " words before anything is sent. Most providers take 20 to 35 MB.")
           Integer largestEmailMib,
       @Field(
@@ -231,7 +231,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     }
     Integer mib = c.largestEmailMib();
     if (mib != null && (mib < 1 || mib > MOST_MIB)) {
-      problems.add(Problem.error("largestEmailMib", "From 1 to " + MOST_MIB + " MiB."));
+      problems.add(Problem.error("largestEmailMib", "From 1 to " + MOST_MIB + " MB."));
     }
     Support.checkResultPath(c.resultPath(), problems);
     return problems;

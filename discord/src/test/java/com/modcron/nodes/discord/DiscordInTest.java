@@ -242,7 +242,7 @@ class DiscordInTest {
       HttpReply r = post(h, big);
       assertThat(r.status()).isEqualTo(413);
       assertThat(new String(r.body(), StandardCharsets.UTF_8)).isEqualTo("Too large.");
-      assertThat(h.log()).anyMatch(l -> l.contains("Refused a request: it is 1.0 MiB, over the 1 MiB taken") || l.contains("over the 1 MiB taken"));
+      assertThat(h.log()).anyMatch(l -> l.contains("Refused a request: it is 1.0 MB, over the 1 MB taken") || l.contains("over the 1 MB taken"));
       h.expectNothing(Duration.ofMillis(200));
       assertThat(post(h, COMMAND).status()).isEqualTo(200); // the node goes on
     }

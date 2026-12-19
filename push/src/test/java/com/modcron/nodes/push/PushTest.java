@@ -190,7 +190,7 @@ class PushTest {
       h.send(h.message("{}").withAttachment("chart.png", "application/pdf", png));
       assertThat(h.nextError().error().what()).contains("Pushover takes an image").contains("application/pdf").endsWith("nothing was sent");
       h.send(h.message("{}").withAttachment("chart.png", "image/png", new byte[5 * 1024 * 1024 + 1]));
-      assertThat(h.nextError().error().what()).contains("larger than the 5 MiB Pushover takes").endsWith("nothing was sent");
+      assertThat(h.nextError().error().what()).contains("larger than the 5 MB Pushover takes").endsWith("nothing was sent");
       h.send(h.message("{}").withAttachment("other.png", "image/png", png));
       assertThat(h.nextError().error().what()).isEqualTo("The Modcron message has no attachment named 'chart.png' (it has other.png)");
       h.send("{}");
@@ -216,7 +216,7 @@ class PushTest {
   void ntfyTakesAnyFileUpToLargestAttachmentAndGotifyRefusesAnyInWords() {
     try (NodeHarness h = p.push("ntfy", Map.of("attachment", "r.bin", "largestAttachmentMib", 1)).start()) {
       h.send(h.message("{}").withAttachment("r.bin", "application/octet-stream", new byte[2 * 1024 * 1024]));
-      assertThat(h.nextError().error().what()).contains("is 2 MiB, larger than Largest attachment (1 MiB)").endsWith("nothing was sent");
+      assertThat(h.nextError().error().what()).contains("is 2 MB, larger than Largest attachment (1 MB)").endsWith("nothing was sent");
       h.send(h.message("{}").withAttachment("r.bin", "application/octet-stream", new byte[0]));
       assertThat(h.nextError().error().what()).contains("is empty");
     }

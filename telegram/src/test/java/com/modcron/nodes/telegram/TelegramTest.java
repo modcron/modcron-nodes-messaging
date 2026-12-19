@@ -361,12 +361,12 @@ class TelegramTest {
 
       h.send("{\"files\":[{\"fileId\":\"big\"}]}");
       assertThat(h.nextError().error().what())
-          .isEqualTo("The file is 3 MiB, larger than the 2 MiB this node downloads (Largest file)");
+          .isEqualTo("The file is 3 MB, larger than the 2 MB this node downloads (Largest file)");
       assertThat(t.fake.seen("GET", FakeTelegram.FILES + "/documents/big.pdf")).isEmpty();
 
       h.send("{\"files\":[{\"fileId\":\"unsized\"}]}");
       assertThat(h.nextError().error().what())
-          .isEqualTo("The file is larger than the 2 MiB this node downloads (Largest file)");
+          .isEqualTo("The file is larger than the 2 MB this node downloads (Largest file)");
     }
   }
 
