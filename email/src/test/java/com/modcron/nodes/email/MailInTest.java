@@ -265,6 +265,19 @@ class MailInTest {
   }
 
   @Test
+  void anAccountWithoutAnImapServerIsNamedInTheWords() throws Exception {
+    EmailAccount noImap =
+        new EmailAccount("", null, null, "smtp.example.com", null, null, TestMail.ADA, TestMail.PASSWORD, null, null, false);
+    try (NodeHarness h =
+        NodeHarness.of(MailIn.class).config(TestMail.in("account", "mail-in")).service("mail-in", noImap).start()) {
+      Rounds.firstLook(h);
+      tickUntil(h, () -> h.report().statusText() != null);
+      assertThat(h.report().statusText())
+          .isEqualTo("Email is not set up yet: the account 'mail-in' needs an IMAP server (for Mail In).");
+    }
+  }
+
+  @Test
   void aStopAndAStartLoseAndRepeatNothing() throws Exception {
     try (NodeHarness h = Rounds.started(in(TestMail.in()))) {
       t.deliver(TestMail.ADA, 2, "first");

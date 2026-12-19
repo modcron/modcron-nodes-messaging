@@ -172,6 +172,18 @@ class SendEmailTest {
   }
 
   @Test
+  void anAccountWithoutAnSmtpServerIsNamedInTheWords() throws Exception {
+    EmailAccount noSmtp =
+        new EmailAccount("imap.example.com", null, null, "", null, null, TestMail.ADA, TestMail.PASSWORD, null, null, false);
+    try (NodeHarness h =
+        NodeHarness.of(SendEmail.class).config(send("account", "mail-out")).service("mail-out", noSmtp).start()) {
+      h.send("{}");
+      assertThat(h.nextError().error().what())
+          .isEqualTo("Email is not set up yet: the account 'mail-out' needs an SMTP server (for Send Email).");
+    }
+  }
+
+  @Test
   void everyRecipientRefusedSendsNothingAndSaysWhy() throws Exception {
     try (FakeSmtp f = new FakeSmtp(); NodeHarness h = fake(f, send()).start()) {
       f.refuse = java.util.Set.of("bob@example.com");
