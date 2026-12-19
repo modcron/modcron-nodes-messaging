@@ -165,7 +165,17 @@ public record EmailAccount(
    * @throws NodeError in words if the account has none, or it is not usable
    */
   Server imap() throws NodeError {
-    return Server.of("IMAP", imapHost, imapSecurity, imapPort, Security.TLS, 993, 143, 143);
+    return imap(null);
+  }
+
+  /**
+   * The IMAP server, checked.
+   *
+   * @param name the service's name, for the words when there is no server; null if not known
+   * @throws NodeError in words if the account has none, or it is not usable
+   */
+  Server imap(String name) throws NodeError {
+    return Server.of(name, "IMAP", imapHost, imapSecurity, imapPort, Security.TLS, 993, 143, 143);
   }
 
   /**
@@ -174,7 +184,17 @@ public record EmailAccount(
    * @throws NodeError in words if the account has none, or it is not usable
    */
   Server smtp() throws NodeError {
-    return Server.of("SMTP", smtpHost, smtpSecurity, smtpPort, Security.STARTTLS, 465, 587, 25);
+    return smtp(null);
+  }
+
+  /**
+   * The SMTP server, checked.
+   *
+   * @param name the service's name, for the words when there is no server; null if not known
+   * @throws NodeError in words if the account has none, or it is not usable
+   */
+  Server smtp(String name) throws NodeError {
+    return Server.of(name, "SMTP", smtpHost, smtpSecurity, smtpPort, Security.STARTTLS, 465, 587, 25);
   }
 
   /** The user, trimmed; empty for none. */
@@ -199,6 +219,7 @@ public record EmailAccount(
    */
   record Server(String kind, String host, int port, String security) {
     static Server of(
+        String name,
         String kind,
         String host,
         String security,
@@ -211,7 +232,9 @@ public record EmailAccount(
       String h = host == null ? "" : host.strip();
       if (h.isEmpty()) {
         throw new NotSetUp(
-            "Email is not set up yet: the account needs "
+            "Email is not set up yet: the account "
+                + (name == null || name.isBlank() ? "" : "'" + name.strip() + "' ")
+                + "needs "
                 + (kind.equals("IMAP") ? "an IMAP server (for Mail In)." : "an SMTP server (for Send Email)."));
       }
       if (h.contains("/") || h.contains("@") || h.contains("?") || h.contains(" ")

@@ -266,7 +266,7 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
       return false;
     }
     try {
-      return a.imap().encrypted();
+      return a.imap(c.account()).encrypted();
     } catch (NodeError e) {
       return false;
     }
@@ -274,7 +274,7 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
 
   /** The one connection a node of this config holds: keyed by the server, user and folder. */
   static ConnectionNeed need(EmailAccount a, Config c) throws NodeError {
-    EmailAccount.Server s = a.imap();
+    EmailAccount.Server s = a.imap(c.account());
     String key =
         Support.keyed(
             "imap", s.host().toLowerCase(Locale.ROOT), String.valueOf(s.port()), s.security(),
@@ -364,7 +364,7 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
     if (changed) {
       host.log().info("The account '" + c.account().strip() + "' changed: connecting with its new settings");
     }
-    EmailAccount.Server server = account.imap();
+    EmailAccount.Server server = account.imap(c.account());
     ConnectionLease lease = host.connections().open(need(account, c));
     place = lease;
     String after = after(c);
@@ -429,7 +429,7 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
 
   /** Who and where a place belongs to: user, server and folder (no secret). */
   static String mailboxOf(EmailAccount a, Config c) throws NodeError {
-    EmailAccount.Server s = a.imap();
+    EmailAccount.Server s = a.imap(c.account());
     return a.userName() + "@" + s.host().toLowerCase(Locale.ROOT) + ":" + s.port() + "/" + folder(c);
   }
 

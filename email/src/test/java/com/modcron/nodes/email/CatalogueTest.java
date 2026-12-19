@@ -130,6 +130,12 @@ class CatalogueTest {
     assertThat(org.assertj.core.api.Assertions.catchThrowable(a::imap))
         .hasMessage("The Email account's IMAP server is a host name or address only, such as imap.example.com (the port has a field of its own)");
     assertThat(org.assertj.core.api.Assertions.catchThrowable(a::smtp)).isInstanceOf(com.modcron.kit.NotSetUp.class).hasMessage("Email is not set up yet: the account needs an SMTP server (for Send Email).");
+    assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> a.smtp(" mail-out ")))
+        .isInstanceOf(com.modcron.kit.NotSetUp.class)
+        .hasMessage("Email is not set up yet: the account 'mail-out' needs an SMTP server (for Send Email).");
+    EmailAccount none = new EmailAccount("", null, null, null, null, null, "u", "p", null, null, false);
+    assertThat(org.assertj.core.api.Assertions.catchThrowable(() -> none.imap("mail-in")))
+        .hasMessage("Email is not set up yet: the account 'mail-in' needs an IMAP server (for Mail In).");
     EmailAccount b = new EmailAccount("imap.example.com", "SSL", null, "smtp.example.com", null, 70000, "u", "p", null, null, false);
     assertThat(org.assertj.core.api.Assertions.catchThrowable(b::imap))
         .hasMessage("The Email account's IMAP security is TLS, STARTTLS or none, not 'SSL'");

@@ -277,7 +277,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
       return List.of();
     }
     try {
-      return List.of(need(a));
+      return List.of(need(a, c.account()));
     } catch (NodeError notUsable) {
       return List.of();
     }
@@ -290,14 +290,14 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
       return false;
     }
     try {
-      return a.smtp().encrypted();
+      return a.smtp(c.account()).encrypted();
     } catch (NodeError e) {
       return false;
     }
   }
 
-  static ConnectionNeed need(EmailAccount a) throws NodeError {
-    EmailAccount.Server s = a.smtp();
+  static ConnectionNeed need(EmailAccount a, String name) throws NodeError {
+    EmailAccount.Server s = a.smtp(name);
     String key =
         Support.keyed("smtp", s.host().toLowerCase(Locale.ROOT), String.valueOf(s.port()), s.security(), a.userName());
     return new ConnectionNeed(key, SMTP, SMTP_BYTES, 0);
@@ -309,7 +309,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
     Config c = host.config();
     EmailAccount account = EmailAccount.of(host, c.account());
-    EmailAccount.Server server = account.smtp();
+    EmailAccount.Server server = account.smtp(c.account());
     Composing.Mail mail = mail(in, c, account);
     String id = Composing.messageId(mail.from());
     MimeMessage msg;
@@ -454,7 +454,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     String password = account.secret();
     ConnectionLease lease;
     try {
-      lease = host.connections().open(need(account));
+      lease = host.connections().open(need(account, service));
     } catch (ConnectionsFull e) {
       throw new NodeError("The server has no room for another connection now; nothing was sent: " + Why.of(e), e);
     }
