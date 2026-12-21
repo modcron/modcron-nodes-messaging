@@ -190,7 +190,7 @@ public class DiscordIn implements TriggerNode<DiscordIn.Config> {
     } catch (NodeError e) {
       host.alarm(e.getMessage());
       alarmRaised = true;
-      reply.send(HttpReply.text(503, "This endpoint is not set up: " + e.getMessage()));
+      reply.send(HttpReply.text(503, "This endpoint is not set up.")); // the reason is for the alarm, not for a caller who has not signed
       return;
     }
     if (alarmRaised) {

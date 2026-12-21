@@ -308,7 +308,9 @@ class DiscordInTest {
       assertThat(alarm).contains("is not one Discord gives").doesNotContain(bad);
       HttpReply r = h.http("POST", "/discord", Map.of(), "{}".getBytes(StandardCharsets.UTF_8), Duration.ofSeconds(5));
       assertThat(r.status()).isEqualTo(503);
-      assertThat(new String(r.body(), StandardCharsets.UTF_8)).contains("is not one Discord gives").doesNotContain(bad);
+      assertThat(new String(r.body(), StandardCharsets.UTF_8))
+          .as("a caller who has not signed is told only that the endpoint is not set up")
+          .isEqualTo("This endpoint is not set up.");
     }
   }
 
