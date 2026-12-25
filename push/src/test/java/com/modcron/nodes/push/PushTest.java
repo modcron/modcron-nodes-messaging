@@ -388,15 +388,16 @@ class PushTest {
   }
 
   @Test
-  void anAnswerThatCannotBeReadAfterThePushWasSentSaysItMayHaveBeenSent() {
+  void anAnswerThatCannotBeReadAfterThePushWasSentSaysItMayHaveBeenSent() throws Exception {
+    // an answer cut off after its first bytes: the push was sent, its answer could not be read
     for (String service : SERVICES) {
-      fakeOf(service).override("POST", pathOf(service), x -> Answer.generated("", 11L << 20, "").withLength());
-      try (NodeHarness h = p.push(service, Map.of()).start()) {
+      try (CutOff cut = CutOff.start();
+          NodeHarness h = FakePush.pushAt(cut.base(), service, Map.of()).start()) {
         h.send("{}");
         String what = h.nextError().error().what();
         assertThat(what).as(service).contains("The push may have been sent").contains("not sent again");
         assertThat(what.split("before sending it again", -1)).hasSize(2);
-        assertThat(sent(service)).isEqualTo(1);
+        assertThat(cut.requests()).as(service).isEqualTo(1);
       }
     }
   }

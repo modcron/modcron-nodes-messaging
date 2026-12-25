@@ -114,4 +114,19 @@ final class FakePush implements AutoCloseable {
     c.putIfAbsent("text", "Backup finished");
     return NodeHarness.of(Push.class).config(c).service("po", pushoverAccount()).service("nt", ntfyServer()).service("gf", gotifyServer());
   }
+
+  /** A harness for Push set to a service, with all three services at one address (for a server that is not the fake). */
+  static NodeHarness.Builder pushAt(String base, String service, Map<String, ?> config) {
+    Map<String, Object> c = new HashMap<>(config);
+    c.put("service", service);
+    c.putIfAbsent("pushover", "po");
+    c.putIfAbsent("ntfy", "nt");
+    c.putIfAbsent("gotify", "gf");
+    c.putIfAbsent("text", "Backup finished");
+    return NodeHarness.of(Push.class)
+        .config(c)
+        .service("po", new PushoverAccount(PO_TOKEN, PO_USER, null, base))
+        .service("nt", new NtfyServer(base, TOPIC, null, null, null))
+        .service("gf", new GotifyServer(base, GOTIFY_TOKEN));
+  }
 }
