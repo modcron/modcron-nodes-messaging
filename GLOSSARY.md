@@ -8,7 +8,7 @@ flow, service, alarm, simulated, working memory) mean what the Modcron Node API 
 
 **Not set up yet** — A service that exists but has not been given what the node needs (a bot token, an App token, a signing secret, a mail server). It is waiting for a person, not failing: the node's status says what is missing and where it comes from ("Telegram is not set up yet: the bot service 'x' needs its bot token (from @BotFather)."), no alarm is raised, and a polling node waits and starts by itself once the service has it. _Avoid_: failed, broken, error (for a service), "has no token" as the whole message.
 
-**Limit test** — A test that runs a plugin at the smallest server Modcron is made for (a 128 MB heap, working memory
+**Limit test** — A test that runs a plugin at the smallest server Modcron is made for (a 512 MB heap, working memory
 as a server sizes it) with its largest load at once, and checks the outcome is a result or a refusal in words, never an
 exit. _Avoid_: stress test, load test, small-heap test.
 
