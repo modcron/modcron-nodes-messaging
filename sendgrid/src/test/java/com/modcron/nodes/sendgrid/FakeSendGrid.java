@@ -85,4 +85,16 @@ final class FakeSendGrid implements AutoCloseable {
     c.putIfAbsent("text", "Hi Ada");
     return NodeHarness.of(SendGridSend.class).config(c).service("sg", account());
   }
+
+  /** A harness for SendGrid Send with the account service "sg" at another address (a server that is not the fake). */
+  static NodeHarness.Builder sendAt(String base, Map<String, ?> config) {
+    Map<String, Object> c = new HashMap<>(config);
+    c.putIfAbsent("account", "sg");
+    c.putIfAbsent("to", "ada@example.com");
+    c.putIfAbsent("subject", "Hello");
+    c.putIfAbsent("text", "Hi Ada");
+    return NodeHarness.of(SendGridSend.class)
+        .config(c)
+        .service("sg", new SendGridAccount(KEY, "global", "notices@example.com", "Notices", base));
+  }
 }

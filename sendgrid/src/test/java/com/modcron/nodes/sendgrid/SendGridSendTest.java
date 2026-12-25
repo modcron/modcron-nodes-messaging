@@ -302,16 +302,16 @@ class SendGridSendTest {
   }
 
   @Test
-  void anAnswerThatCannotBeReadAfterTheEmailWasSentSaysItMayHaveBeenSent() {
-    // a 202 whose body is past what a node reads: the email was sent, its answer was not read
-    s.fake.override("POST", "/v3/mail/send", x -> Answer.generated("", 11L << 20, "").withLength());
-    try (NodeHarness h = s.send(Map.of()).start()) {
+  void anAnswerThatCannotBeReadAfterTheEmailWasSentSaysItMayHaveBeenSent() throws Exception {
+    // an answer cut off after its first bytes: the email was sent, its answer was not read
+    try (CutOff cut = CutOff.start();
+        NodeHarness h = FakeSendGrid.sendAt(cut.base(), Map.of()).start()) {
       h.send("{}");
       String what = h.nextError().error().what();
       assertThat(what).contains("was sent and may have been carried out").contains("its answer could not be read")
           .contains("The email may have been sent").contains("not sent again");
       assertThat(what.split("before sending it again", -1)).hasSize(2); // said once
-      assertThat(s.sends()).hasSize(1);
+      assertThat(cut.requests()).isEqualTo(1);
     }
   }
 
