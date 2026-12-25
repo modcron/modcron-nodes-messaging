@@ -4,6 +4,7 @@ package com.modcron.nodes.discord;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.modcron.kit.testing.SmallHeap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -14,6 +15,16 @@ import org.junit.jupiter.api.Test;
 class LimitTest {
 
   @Test
+  void aBurstOf1000SendsAndAnUploadAtItsLimitAtOnceOn512Mb() throws Exception {
+    SmallHeap.Result r = Heap512.run(900, TwoAtTheLimit.class);
+    System.out.println(r.output());
+    assertThat(r.outOfMemory()).as(r.output()).isFalse();
+    assertThat(r.exitCode()).as(r.output()).isZero();
+  }
+
+  /** The smaller-server case: best effort. */
+  @Tag("below-floor")
+  @Test
   void aBurstOf1000SendsAndAnUploadAtItsLimitAtOnceOnA128MbHeap() throws Exception {
     SmallHeap.Result r = SmallHeap.run(TwoAtTheLimit.class);
     System.out.println(r.output());
@@ -21,6 +32,16 @@ class LimitTest {
     assertThat(r.exitCode()).as(r.output()).isZero();
   }
 
+  @Test
+  void aBurstOf1000SignedInteractionsAtDiscordInOn512Mb() throws Exception {
+    SmallHeap.Result r = Heap512.run(900, InAtTheLimit.class);
+    System.out.println(r.output());
+    assertThat(r.outOfMemory()).as(r.output()).isFalse();
+    assertThat(r.exitCode()).as(r.output()).isZero();
+  }
+
+  /** The smaller-server case: best effort. */
+  @Tag("below-floor")
   @Test
   void aBurstOf1000SignedInteractionsAtDiscordInOnA128MbHeap() throws Exception {
     SmallHeap.Result r = SmallHeap.run(InAtTheLimit.class);
