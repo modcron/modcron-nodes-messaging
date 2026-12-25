@@ -66,8 +66,8 @@ public class Discord implements ProcessNode<Discord.Config> {
   static final int MAX_EMBEDS_JSON = 100_000;
 
   /**
-   * The default largest file, in MiB: the most that a 128 MB server (working memory 16 MiB), busy
-   * with other sends, takes through a node that keeps the file on the message (the limit test).
+   * The default largest file, in MB: the most that a server with little memory, busy with other
+   * sends, takes through a node that keeps the file on the message (the limit test).
    */
   static final int DEFAULT_FILE_MIB = 6;
 
@@ -203,8 +203,8 @@ public class Discord implements ProcessNode<Discord.Config> {
               showWhen = "operation=" + SEND + "|" + EDIT,
               help =
                   "The largest file uploaded, in MB: 1 to 100. Discord's own limit depends on the"
-                      + " server (10 MB for most). The default, 6, is what the smallest Modcron"
-                      + " server (128 MB) takes with other work going on; on a larger server raise"
+                      + " server (10 MB for most). The default, 6, is what a server with little"
+                      + " memory takes with other work going on; on a larger server raise"
                       + " it. A larger file is refused in words before anything is sent.")
           Integer fileLimitMib,
       @Field(
