@@ -352,9 +352,8 @@ class MailInTest {
       Rounds.out(h, 1);
       t.stop();
       Rounds.until(() -> !h.alarmHistory().isEmpty());
-      h.advance(MailIn.RETRY_STEP); // a try while it is down: refused
-      Rounds.pause(300);
-      assertThat(h.log()).anyMatch(l -> l.contains("cannot be reached: the connection was refused"));
+      // a try while it is down: refused (a tick can fall before the loop has ended: tick on)
+      tickUntil(h, () -> h.log().stream().anyMatch(l -> l.contains("cannot be reached: the connection was refused")));
       t.startAgain(); // a new store: its UIDs start again under another UIDVALIDITY
       t.deliver(TestMail.ADA, 1, "after");
       tickUntil(h, () -> h.received("out").size() == 2);
@@ -464,8 +463,8 @@ class MailInTest {
       assertThat(h.serviceStatus("mail")).isEmpty();
       t.stop();
       Rounds.until(() -> !h.alarmHistory().isEmpty());
-      h.advance(MailIn.RETRY_STEP); // a try while it is down: refused
-      Rounds.until(() -> h.serviceStatus("mail").isPresent());
+      // a try while it is down: refused (a tick can fall before the loop has ended: tick on)
+      tickUntil(h, () -> h.serviceStatus("mail").isPresent());
       assertThat(h.serviceStatus("mail").get().text()).contains("cannot be reached");
       t.startAgain();
       tickUntil(h, () -> h.serviceStatus("mail").isEmpty());
