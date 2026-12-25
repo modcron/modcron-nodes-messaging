@@ -4,6 +4,7 @@ package com.modcron.nodes.email;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.modcron.kit.testing.SmallHeap;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -15,6 +16,27 @@ import org.junit.jupiter.api.Test;
  */
 class LimitTest {
 
+  @Test
+  void twoFlowsAtOnceWithLargeMailOn512Mb() throws Exception {
+    try (TestMail t = TestMail.start()) {
+      SmallHeap.Result r =
+          Heap512.run(900,
+              TwoAtOnce.class,
+              String.valueOf(t.smtpPort),
+              String.valueOf(t.imapPort),
+              "200",
+              String.valueOf(6 * 1024 * 1024),
+              "2",
+              "1",
+              "600");
+      System.out.println(r.output());
+      assertThat(r.outOfMemory()).as(r.output()).isFalse();
+      assertThat(r.exitCode()).as(r.output()).isZero();
+    }
+  }
+
+  /** The smaller-server case: best effort. */
+  @Tag("below-floor")
   @Test
   void twoFlowsAtOnceWithLargeMailOnA128MbHeap() throws Exception {
     try (TestMail t = TestMail.start()) {

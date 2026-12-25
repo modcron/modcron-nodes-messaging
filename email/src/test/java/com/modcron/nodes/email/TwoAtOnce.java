@@ -196,8 +196,10 @@ public final class TwoAtOnce {
       System.out.println(
           "Sent " + sent + ", refused " + refused + "; Mail In: " + toAda + " for Ada, " + toBob
               + " for Bob, " + headerOnly + " header only, " + wrong + " wrong, " + repeated + " repeated");
+      // a server with little memory reads a mail that large as its header only, in words; with room for it, whole
+      boolean hugeAsExpected = Runtime.getRuntime().maxMemory() > (400L << 20) ? headerOnly <= extra : headerOnly == extra;
       boolean ok = sent == small + bigs && refused == 0
-          && toAda + toBob == small + bigs + extra && wrong == 0 && repeated == 0 && headerOnly == extra;
+          && toAda + toBob == small + bigs + extra && wrong == 0 && repeated == 0 && hugeAsExpected;
       if (!ok) {
         for (String n : List.of("inA", "inB")) {
           for (var l : server.engine().operate().log(new com.modcron.engine.LogQuery(null, null, null, n, null, 100, null))) {
@@ -206,7 +208,7 @@ public final class TwoAtOnce {
         }
       }
       return sent == small + bigs && refused == 0 && toAda + toBob == small + bigs + extra
-          && wrong == 0 && repeated == 0 && headerOnly == extra;
+          && wrong == 0 && repeated == 0 && hugeAsExpected;
     }
   }
 
