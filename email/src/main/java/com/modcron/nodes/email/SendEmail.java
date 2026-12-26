@@ -591,7 +591,6 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     return m.startsWith(String.valueOf(code)) || code <= 0 ? m : code + " " + m;
   }
 
-  /** What went wrong when no answer came, in words. */
   /**
    * What a lost or unreadable answer means once the email may have reached the server: it may have
    * been sent, so check before sending it again; never sent again by the node.
@@ -600,6 +599,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
       ": the email may have been sent: check the recipients' mailboxes (or the server's log) before"
           + " sending it again; it was not sent again, as that is not safe to repeat";
 
+  /** What went wrong when no answer came, in words. */
   private static String lost(Exception e) {
     for (Exception x = e; x != null; x = x instanceof MessagingException m ? m.getNextException() : null) {
       if (x instanceof SMTPSendFailedException s && s.getReturnCode() <= 0) {
