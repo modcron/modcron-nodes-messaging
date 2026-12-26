@@ -119,7 +119,7 @@ final class Support {
     return n + " " + one + (n == 1 ? "" : "s");
   }
 
-  /** Bytes as MiB in words, such as "8 MiB" or "8.5 MiB". */
+  /** Bytes as MB in words, such as "8 MB" or "8.5 MB". */
   static String mib(long bytes) {
     double m = bytes / (1024.0 * 1024.0);
     return (m == Math.rint(m) ? String.valueOf((long) m) : String.format("%.1f", m)) + " MB";

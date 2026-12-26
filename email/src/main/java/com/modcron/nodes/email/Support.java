@@ -154,7 +154,7 @@ final class Support {
     return n + " " + one + (n == 1 ? "" : "s");
   }
 
-  /** Bytes in words, such as "512 bytes", "40 KiB", "8 MiB" or "8.5 MiB". */
+  /** Bytes in words, such as "512 bytes", "40 KB", "8 MB" or "8.5 MB". */
   static String size(long bytes) {
     if (bytes < 1024) {
       return bytes + (bytes == 1 ? " byte" : " bytes");
