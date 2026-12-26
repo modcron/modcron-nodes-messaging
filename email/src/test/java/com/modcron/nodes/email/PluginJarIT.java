@@ -193,7 +193,7 @@ class PluginJarIT {
       engine.configure().deploy("it");
       awaitPlace(engine);
 
-      Message read = sendAndRead(engine, 1);
+      Message read = sendAndRead(1);
       assertThat(read.payload().path("subject").asString()).isEqualTo("Grüße 1");
       assertThat(read.payload().path("text").asString()).isEqualTo("Text ✓");
       assertThat(read.payload().path("html").asString()).isEqualTo("<p>HTML ✓</p>");
@@ -205,7 +205,7 @@ class PluginJarIT {
       engine.plugins().install("it", upgrade);
       assertThat(loader(engine)).isNotSameAs(old.get());
       Thread.sleep(500); // the new Mail In connects and goes on from the saved place
-      assertThat(sendAndRead(engine, 2).payload().path("subject").asString()).isEqualTo("Grüße 2");
+      assertThat(sendAndRead(2).payload().path("subject").asString()).isEqualTo("Grüße 2");
 
       for (int i = 0; i < 120 && old.get() != null; i++) {
         System.gc();
@@ -217,7 +217,7 @@ class PluginJarIT {
     }
   }
 
-  private static Message sendAndRead(Engine engine, int n) throws Exception {
+  private static Message sendAndRead(int n) throws Exception {
     TriggerHost<Start.Config> host = start("go");
     host.emit(
         "out",

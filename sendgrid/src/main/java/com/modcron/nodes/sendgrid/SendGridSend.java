@@ -429,7 +429,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
                   + "); nothing was sent");
       return Outputs.to("out", Support.write(in, c.resultPath(), r));
     }
-    String id = send(host, account, key, body, size);
+    String id = send(host, account, body, size);
     r.put("messageId", id);
     r.put("size", size);
     if (alarmRaised) {
@@ -700,7 +700,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
    * Sends the email once; returns SendGrid's X-Message-Id. Only a 429 (SendGrid took nothing) or a
    * connection never made is tried again, by the kit.
    */
-  private String send(NodeHost<Config> host, SendGridAccount account, String key, Mail.Body body, long size)
+  private String send(NodeHost<Config> host, SendGridAccount account, Mail.Body body, long size)
       throws NodeError {
     try (KitHttp http = client(host, account, host.config().account(), KitHttp.MAX_TRIES);
         KitAnswer a =

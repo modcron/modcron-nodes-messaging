@@ -283,7 +283,7 @@ public class TwilioSend implements ProcessNode<TwilioSend.Config> {
                   + "); nothing was sent");
       return Outputs.to("out", Support.write(in, c.resultPath(), RESULT_PATH, result));
     }
-    JsonNode twilio = send(host, account, login, r);
+    JsonNode twilio = send(host, account, r);
     result.put("sid", twilio.path("sid").asString());
     result.put("status", twilio.path("status").asString(""));
     for (String[] f : new String[][] {{"to", "to"}, {"from", "from"}, {"messagingServiceSid", "messagingServiceSid"}}) {
@@ -485,7 +485,7 @@ public class TwilioSend implements ProcessNode<TwilioSend.Config> {
    * Sends the Twilio message once; returns Twilio's answer. Only a 429 (Twilio took nothing) or a
    * connection never made is tried again, by the kit.
    */
-  private JsonNode send(NodeHost<Config> host, TwilioAccount account, String[] login, Request r) throws NodeError {
+  private JsonNode send(NodeHost<Config> host, TwilioAccount account, Request r) throws NodeError {
     byte[] form = r.encoded();
     try (KitHttp http = client(host, account, host.config().account(), KitHttp.MAX_TRIES);
         KitAnswer a =
