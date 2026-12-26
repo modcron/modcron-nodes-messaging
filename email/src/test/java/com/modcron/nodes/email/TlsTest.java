@@ -45,7 +45,6 @@ class TlsTest {
   @Test
   void aCertificateNoAuthoritySignedIsRefusedInWordsByMailIn() {
     try (NodeHarness h = NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", account(false)).start()) {
-      Rounds.firstLook(h);
       Rounds.until(() -> !h.alarmHistory().isEmpty());
       Rounds.until(() -> h.log().stream().anyMatch(l -> l.contains("certificate is not from an authority this server trusts")));
       assertThat(h.received("out")).isEmpty();

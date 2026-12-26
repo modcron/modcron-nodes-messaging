@@ -217,7 +217,6 @@ class MailInTest {
   @Test
   void aMissingFolderToMoveToIsSaidInWords() throws Exception {
     try (NodeHarness h = in(TestMail.in("afterEmitting", MailIn.MOVE, "moveTo", "Nowhere")).start()) {
-      Rounds.firstLook(h);
       Rounds.until(() -> h.log().stream().anyMatch(l -> l.contains("There is no folder 'Nowhere' to move mail to")));
     }
   }
@@ -270,7 +269,6 @@ class MailInTest {
         new EmailAccount("", null, null, "smtp.example.com", null, null, TestMail.ADA, TestMail.PASSWORD, null, null, false);
     try (NodeHarness h =
         NodeHarness.of(MailIn.class).config(TestMail.in("account", "mail-in")).service("mail-in", noImap).start()) {
-      Rounds.firstLook(h);
       tickUntil(h, () -> h.report().statusText() != null);
       assertThat(h.report().statusText())
           .isEqualTo("Email is not set up yet: the account 'mail-in' needs an IMAP server (for Mail In).");
@@ -285,7 +283,6 @@ class MailInTest {
       h.disable();
       t.deliver(TestMail.ADA, 2, "while stopped");
       h.enable();
-      Rounds.nextLook(h); // enabled, its first look is one interval on
       t.deliver(TestMail.ADA, 1, "after");
       Rounds.out(h, 5);
       Rounds.pause(500);
@@ -312,7 +309,6 @@ class MailInTest {
       h.engine().operate().setContext("test", com.modcron.node.Context.Level.NODE, NodeHarness.NODE_ID,
           com.modcron.kit.PollingTrigger.PLACE_KEY, tools.jackson.databind.json.JsonMapper.builder().build().readTree(place));
       h.enable();
-      Rounds.nextLook(h); // enabled, its first look is one interval on
       Rounds.out(h, 1);
       Rounds.until(() -> check(() -> t.seen(TestMail.ADA, "INBOX").get("old 2")));
       assertThat(subjects(h)).containsExactly("old 2");
@@ -388,7 +384,6 @@ class MailInTest {
       t.append(TestMail.ADA, "Orders", again);
       assertThat(t.uidValidity(TestMail.ADA, "Orders")).isNotEqualTo(before);
       h.enable();
-      Rounds.nextLook(h); // enabled, its first look is one interval on
       Rounds.out(h, 3);
       Rounds.pause(500);
       assertThat(subjects(h)).containsExactly("order a", "order b", "order c");
@@ -423,7 +418,6 @@ class MailInTest {
     EmailAccount wrong =
         new EmailAccount("127.0.0.1", "none", t.imapPort, null, null, null, TestMail.ADA, "Wrong-Pw-0815", null, null, false);
     try (NodeHarness h = NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", wrong).start()) {
-      Rounds.firstLook(h);
       // the alarm and the log line are written one after the other: both are waited for
       Rounds.until(() -> !h.alarmHistory().isEmpty() && h.log().stream().anyMatch(l -> l.contains("refused the sign-in")));
       assertThat(String.join("\n", h.log())).doesNotContain("Wrong-Pw-0815");
@@ -442,7 +436,6 @@ class MailInTest {
     EmailAccount wrong =
         new EmailAccount("127.0.0.1", "none", t.imapPort, null, null, null, TestMail.ADA, "Wrong-Pw-0815", null, null, false);
     try (NodeHarness h = NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", wrong).start()) {
-      Rounds.firstLook(h);
       Rounds.until(() -> !saidByNode(h).isEmpty());
       var first = saidByNode(h).getFirst();
       assertThat(first.service()).isEqualTo("mail");
@@ -477,7 +470,6 @@ class MailInTest {
     Map<String, Object> c = new LinkedHashMap<>(TestMail.in());
     c.put("folder", "No/Such/Folder");
     try (NodeHarness h = in(c).start()) {
-      Rounds.firstLook(h);
       Rounds.until(() -> !h.alarmHistory().isEmpty() || h.log().stream().anyMatch(l -> l.contains("no folder")));
       Rounds.pause(300);
       assertThat(h.serviceStatus("mail")).isEmpty();
