@@ -444,11 +444,14 @@ class MailInTest {
             Rounds.started(NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", t.account(TestMail.ADA, cut.port())))) {
       cut.silent(true);
       try {
-        Rounds.until(() -> !h.alarmHistory().isEmpty(), Duration.ofSeconds(10));
+        // the alarm and the log line are written one after the other: both are waited for
+        Rounds.until(
+            () -> !h.alarmHistory().isEmpty()
+                && h.log().stream().anyMatch(l -> l.contains("did not answer within 1 s when asked to end its IDLE: the connection was lost")),
+            Duration.ofSeconds(10));
       } catch (AssertionError e) {
         throw new AssertionError(h.log() + "\n" + threads(), e);
       }
-      assertThat(h.log()).anyMatch(l -> l.contains("did not answer within 1 s when asked to end its IDLE: the connection was lost"));
       cut.silent(false);
       cut.drop();
       t.deliver(TestMail.ADA, 1, "after the silence");
