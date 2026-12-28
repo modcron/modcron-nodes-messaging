@@ -176,6 +176,26 @@ class SendEmailTest {
     }
   }
 
+  @Test
+  void aTabInAContentTypeGoesOutAsASpace() throws Exception {
+    try (NodeHarness h = node(send("allAttachments", true)).start()) {
+      h.send(h.message("{}").withAttachment("t.txt", "text/plain; a=\"b\tc\"", "x".getBytes(StandardCharsets.US_ASCII)));
+      h.next("out");
+      assertThat(t.gm.waitForIncomingEmail(5000, 1)).isTrue();
+      Part part = ((Multipart) t.gm.getReceivedMessages()[0].getContent()).getBodyPart(1);
+      assertThat(new jakarta.mail.internet.ContentType(part.getContentType()).getParameter("a")).isEqualTo("b c");
+    }
+  }
+
+  @Test
+  void aSimulatedSendNamesTheAttachmentsAsTheyWouldGoOut() throws Exception {
+    try (NodeHarness h = node(send("allAttachments", true)).simulating(true).start()) {
+      h.send(h.message("{}").withAttachment("a\nb.txt", "text/plain", "x".getBytes(StandardCharsets.US_ASCII)));
+      JsonNode atts = h.next("out").payload().path("email").path("attachments");
+      assertThat(atts.valueStream().map(a -> a.path("name").asString())).containsExactly("a_b.txt");
+    }
+  }
+
   /** Sends one attachment of this name: one part, its headers as expected, the change said once if there is one. */
   private void assertNameGoesOutAs(String name, String expected) throws Exception {
     t.close();
