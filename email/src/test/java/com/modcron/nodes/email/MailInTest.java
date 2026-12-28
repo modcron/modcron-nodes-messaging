@@ -528,6 +528,9 @@ class MailInTest {
 
   @Test
   void triggeredByHandItLooksAtOnceAndKeepsItsConnection() throws Exception {
+    // The test mail server does not announce a mail that arrives just as an IDLE begins: with a short
+    // window the next look finds it.
+    Mailbox.idleWindow = Duration.ofSeconds(1);
     try (NodeHarness h = Rounds.started(in(TestMail.in()))) {
       long start = System.nanoTime();
       h.trigger();
