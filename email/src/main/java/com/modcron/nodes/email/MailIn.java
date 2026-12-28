@@ -594,7 +594,7 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
       }
     }
     if (!renamed.isEmpty()) {
-      host.log().info("Email UID " + uid + " has attachments of the same name: " + Support.renames(renamed));
+      host.log().info("Email UID " + uid + " has attachments with the same name: " + Support.renames(renamed));
     }
   }
 

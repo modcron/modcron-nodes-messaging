@@ -190,7 +190,7 @@ class MailInTest {
       t.deliver(TestMail.ADA, mailWithFiles("a.png", "b.png"));
       t.deliver(TestMail.ADA, mailWithFiles("image.png", "image.png", "image.png"));
       Rounds.out(h, 2);
-      assertThat(h.log()).filteredOn(l -> l.contains("of the same name")).singleElement().asString()
+      assertThat(h.log()).filteredOn(l -> l.contains("with the same name")).singleElement().asString()
           .contains("Email UID 2 has", "'image.png' is named '2-image.png', 'image.png' is named '3-image.png'");
     }
   }
