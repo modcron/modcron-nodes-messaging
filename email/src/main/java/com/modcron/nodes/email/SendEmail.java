@@ -329,6 +329,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
               + Support.size(limit)
               + "); nothing was sent");
     }
+    sayChangedNames(host, mail.attachments());
     ObjectNode r = Support.F.objectNode();
     r.put("messageId", id);
     if (host.simulating()) {
@@ -341,7 +342,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
       r.put("size", size);
       ArrayNode atts = r.putArray("attachments");
       for (Attachment a : mail.attachments()) {
-        atts.addObject().put("name", a.name()).put("size", a.size());
+        atts.addObject().put("name", PartName.clean(a.name())).put("size", a.size());
       }
       host.log().info("Simulated: would send the email '" + Support.cut(mail.subject(), 60) + "' to "
           + Support.count(mail.recipients().size(), "recipient") + " through " + server.where() + "; nothing was sent");
@@ -350,6 +351,44 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     send(host, account, c.account(), server, msg, mail, r);
     r.put("size", size);
     return Outputs.to("out", Support.write(in, c.resultPath(), RESULT_PATH, r));
+  }
+
+  /** One line in the node log for the Modcron message, naming the attachments the email names otherwise. */
+  private static void sayChangedNames(NodeHost<Config> host, List<Attachment> attachments) {
+    List<String> changed = new ArrayList<>();
+    int count = 0;
+    for (Attachment a : attachments) {
+      String clean = PartName.clean(a.name());
+      if (!clean.equals(a.name()) && ++count <= NAMES_SAID) {
+        changed.add("'" + Support.cut(visible(a.name()), 60) + "' is named '" + Support.cut(clean, 60) + "'");
+      }
+    }
+    if (count == 0) {
+      return;
+    }
+    host.log().warn("Attachment names in the email were changed (control characters and line breaks become _, at most "
+        + PartName.MOST_BYTES + " bytes): " + String.join(", ", changed)
+        + (count > NAMES_SAID ? " and " + (count - NAMES_SAID) + " more" : ""));
+  }
+
+  /** The most changed names one log line spells out. */
+  private static final int NAMES_SAID = 5;
+
+  /** The text on one line, with what cannot be seen written as an escape. */
+  private static String visible(String s) {
+    StringBuilder b = new StringBuilder(s.length());
+    s.chars().forEach(c -> {
+      switch (c) {
+        case '\n' -> b.append("\\n");
+        case '\r' -> b.append("\\r");
+        case '\t' -> b.append("\\t");
+        default -> {
+          if (Character.isISOControl(c) || c == 0x2028 || c == 0x2029) b.append(String.format("\\u%04x", c));
+          else b.append((char) c);
+        }
+      }
+    });
+    return b.toString();
   }
 
   /** The email from the config and the Modcron message, checked; nothing is sent here. */

@@ -105,6 +105,73 @@ class SendEmailTest {
   }
 
   @Test
+  void aLineBreakInAnAttachmentNameAddsNoHeaderLine() throws Exception {
+    assertNameGoesOutAs("a\nX-Injected: yes", "a_X-Injected: yes");
+  }
+
+  @Test
+  void aCarriageReturnAndLineFeedInAnAttachmentNameAreReplaced() throws Exception {
+    assertNameGoesOutAs("a\r\n\r\nbody.txt", "a____body.txt");
+  }
+
+  @Test
+  void aTabInAnAttachmentNameIsReplaced() throws Exception {
+    assertNameGoesOutAs("a\tb.txt", "a_b.txt");
+  }
+
+  @Test
+  void aLineSeparatorInAnAttachmentNameIsReplaced() throws Exception {
+    assertNameGoesOutAs("\u00e9\u2028b\u0085c", "\u00e9_b_c");
+  }
+
+  @Test
+  void anAttachmentNameOf300BytesIsCutTo255BetweenCharacters() throws Exception {
+    assertNameGoesOutAs("n".repeat(300), "n".repeat(255));
+    assertNameGoesOutAs("\u00e9".repeat(150), "\u00e9".repeat(127));
+    assertNameGoesOutAs("n".repeat(252) + "\ud83d\ude00", "n".repeat(252));
+  }
+
+  @Test
+  void aQuoteInAnAttachmentNameKeepsTheHeadersWellFormed() throws Exception {
+    assertNameGoesOutAs("a\"b.txt", "a\"b.txt");
+  }
+
+  @Test
+  void severalChangedNamesOfOneModcronMessageAreSaidInOneLogLine() throws Exception {
+    try (NodeHarness h = node(send("allAttachments", true)).start()) {
+      Message in = h.message("{}");
+      for (int i = 0; i < 7; i++) {
+        in = in.withAttachment("f" + i + "\n", "text/plain", "x".getBytes(StandardCharsets.US_ASCII));
+      }
+      h.send(in);
+      h.next("out");
+      assertThat(h.log()).filteredOn(l -> l.contains("were changed")).singleElement().asString()
+          .contains("'f0\\n' is named 'f0_'", "'f4\\n' is named 'f4_'", "and 2 more")
+          .doesNotContain("\n", "'f5");
+    }
+  }
+
+  /** Sends one attachment of this name: one part, its headers as expected, the change said once if there is one. */
+  private void assertNameGoesOutAs(String name, String expected) throws Exception {
+    t.close();
+    t = TestMail.start();
+    try (NodeHarness h = node(send("allAttachments", true)).start()) {
+      h.send(h.message("{}").withAttachment(name, "application/pdf", "%PDF".getBytes(StandardCharsets.US_ASCII)));
+      h.next("out");
+      assertThat(t.gm.waitForIncomingEmail(5000, 1)).isTrue();
+      Multipart mixed = (Multipart) t.gm.getReceivedMessages()[0].getContent();
+      assertThat(mixed.getCount()).isEqualTo(2);
+      jakarta.mail.internet.MimeBodyPart part = (jakarta.mail.internet.MimeBodyPart) mixed.getBodyPart(1);
+      assertThat(java.util.Collections.list(part.getAllHeaders()).stream().map(jakarta.mail.Header::getName))
+          .containsExactlyInAnyOrder("Content-Type", "Content-Transfer-Encoding", "Content-Disposition");
+      assertThat(part.getFileName()).isEqualTo(expected);
+      assertThat(new jakarta.mail.internet.ContentType(part.getContentType()).getParameter("name")).isEqualTo(expected);
+      assertThat(part.getInputStream().readAllBytes()).isEqualTo("%PDF".getBytes(StandardCharsets.US_ASCII));
+      assertThat(h.log().stream().filter(l -> l.contains("were changed"))).hasSize(name.equals(expected) ? 0 : 1);
+    }
+  }
+
+  @Test
   void mailInFollowedBySendEmailAnswersTheSender() throws Exception {
     Map<String, Object> c =
         send(
