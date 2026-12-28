@@ -312,9 +312,13 @@ final class Reading {
         throws MessagingException, IOException, TooLarge {
       int n = listed.size() + 1;
       String type = baseType(part);
-      String name = unique(name(part, type, n), names);
+      String own = name(part, type, n);
+      String name = unique(own, names);
       ObjectNode a = listed.addObject();
       a.put("name", name);
+      if (!name.equals(own)) {
+        a.put("originalName", own);
+      }
       a.put("contentType", type);
       a.put("inline", Part.INLINE.equalsIgnoreCase(disposition) || part.getContentID() != null);
       String cid = part.getContentID();

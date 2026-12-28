@@ -195,4 +195,34 @@ final class Support {
       throw new IllegalStateException(e);
     }
   }
+
+  /** The most renamed attachments one log line spells out. */
+  private static final int NAMES_SAID = 5;
+
+  /** Renamed attachments, each {the name it had, the name it has}, as a log line says them. */
+  static String renames(java.util.List<String[]> renamed) {
+    java.util.List<String> said = new java.util.ArrayList<>();
+    for (String[] r : renamed.subList(0, Math.min(NAMES_SAID, renamed.size()))) {
+      said.add("'" + cut(visible(r[0]), 60) + "' is named '" + cut(visible(r[1]), 60) + "'");
+    }
+    return String.join(", ", said)
+        + (renamed.size() > NAMES_SAID ? " and " + (renamed.size() - NAMES_SAID) + " more" : "");
+  }
+
+  /** The text on one line, with what cannot be seen written as an escape. */
+  private static String visible(String s) {
+    StringBuilder b = new StringBuilder(s.length());
+    s.chars().forEach(c -> {
+      switch (c) {
+        case '\n' -> b.append("\\n");
+        case '\r' -> b.append("\\r");
+        case '\t' -> b.append("\\t");
+        default -> {
+          if (Character.isISOControl(c) || c == 0x2028 || c == 0x2029) b.append(String.format("\\u%04x", c));
+          else b.append((char) c);
+        }
+      }
+    });
+    return b.toString();
+  }
 }

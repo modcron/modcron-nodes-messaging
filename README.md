@@ -211,7 +211,7 @@ The new mail in one folder, one Modcron message per email, oldest first.
 | Folder | as the server names it: `INBOX` (default), `INBOX.Orders`, `Orders` |
 | After emitting | `mark read` (default), `move` (to *Move to folder*, which must exist) or `leave` (the folder is opened read-only) |
 | On first start | `new mail only` (default): mail arriving from then on; `unread mail too`: also the unread mail already there, oldest first, at most the newest 5,000 |
-| Attachments | on (default): each becomes an attachment of the Modcron message; off: listed only |
+| Attachments | on (default): each becomes an attachment of the Modcron message; off: listed only. Where a name is taken already in the mail, the next one is named `2-<name>`, `3-<name>` and so on, its entry in `payload.attachments` has `originalName` (the name it had), and the node log says so once per mail |
 | Largest email (MB) | 1 to 128, default 25: the largest mail read whole |
 | Use IDLE, Check every (seconds) | IDLE where the server offers it (mail arrives in seconds); else, or when off, a look every 60 s (10 to 3600) |
 

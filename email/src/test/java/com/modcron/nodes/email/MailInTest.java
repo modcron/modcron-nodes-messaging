@@ -172,6 +172,44 @@ class MailInTest {
   }
 
   @Test
+  void aSameNamedAttachmentKeepsItsOriginalNameBesideTheNewOne() throws Exception {
+    try (NodeHarness h = Rounds.started(in(TestMail.in()))) {
+      t.deliver(TestMail.ADA, mailWithFiles("image.png", "image.png", "other.png", "image.png"));
+      Rounds.out(h, 1);
+      JsonNode atts = h.received("out").getFirst().payload().path("attachments");
+      assertThat(atts.valueStream().map(a -> a.path("name").asString()))
+          .containsExactly("image.png", "2-image.png", "other.png", "3-image.png");
+      assertThat(atts.valueStream().map(a -> a.path("originalName").asString("-")))
+          .containsExactly("-", "image.png", "-", "image.png");
+    }
+  }
+
+  @Test
+  void renamedSameNamedAttachmentsAreSaidInOneLogLinePerMail() throws Exception {
+    try (NodeHarness h = Rounds.started(in(TestMail.in("attachments", false)))) {
+      t.deliver(TestMail.ADA, mailWithFiles("a.png", "b.png"));
+      t.deliver(TestMail.ADA, mailWithFiles("image.png", "image.png", "image.png"));
+      Rounds.out(h, 2);
+      assertThat(h.log()).filteredOn(l -> l.contains("of the same name")).singleElement().asString()
+          .contains("Email UID 2 has", "'image.png' is named '2-image.png', 'image.png' is named '3-image.png'");
+    }
+  }
+
+  private static MimeMessage mailWithFiles(String... names) throws Exception {
+    MimeMessage m = TestMail.mail("grace@example.org", TestMail.ADA, "files", "x");
+    MimeMultipart mixed = new MimeMultipart();
+    for (String name : names) {
+      MimeBodyPart p = new MimeBodyPart();
+      p.setDataHandler(new DataHandler(new ByteArrayDataSource(name.getBytes(StandardCharsets.UTF_8), "image/png")));
+      p.setFileName(name);
+      mixed.addBodyPart(p);
+    }
+    m.setContent(mixed);
+    m.saveChanges();
+    return m;
+  }
+
+  @Test
   void attachmentsOffListsThemOnly() throws Exception {
     try (NodeHarness h = Rounds.started(in(TestMail.in("attachments", false)))) {
       t.deliver(TestMail.ADA, TestMail.big(TestMail.ADA, "with a file", 50_000));

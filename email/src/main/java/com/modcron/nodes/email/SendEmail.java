@@ -355,40 +355,17 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
 
   /** One line in the node log for the Modcron message, naming the attachments the email names otherwise. */
   private static void sayChangedNames(NodeHost<Config> host, List<Attachment> attachments) {
-    List<String> changed = new ArrayList<>();
-    int count = 0;
+    List<String[]> changed = new ArrayList<>();
     for (Attachment a : attachments) {
       String clean = PartName.clean(a.name());
-      if (!clean.equals(a.name()) && ++count <= NAMES_SAID) {
-        changed.add("'" + Support.cut(visible(a.name()), 60) + "' is named '" + Support.cut(clean, 60) + "'");
+      if (!clean.equals(a.name())) {
+        changed.add(new String[] {a.name(), clean});
       }
     }
-    if (count == 0) {
-      return;
+    if (!changed.isEmpty()) {
+      host.log().warn("Attachment names in the email were changed (control characters and line breaks become _, at most "
+          + PartName.MOST_BYTES + " bytes): " + Support.renames(changed));
     }
-    host.log().warn("Attachment names in the email were changed (control characters and line breaks become _, at most "
-        + PartName.MOST_BYTES + " bytes): " + String.join(", ", changed)
-        + (count > NAMES_SAID ? " and " + (count - NAMES_SAID) + " more" : ""));
-  }
-
-  /** The most changed names one log line spells out. */
-  private static final int NAMES_SAID = 5;
-
-  /** The text on one line, with what cannot be seen written as an escape. */
-  private static String visible(String s) {
-    StringBuilder b = new StringBuilder(s.length());
-    s.chars().forEach(c -> {
-      switch (c) {
-        case '\n' -> b.append("\\n");
-        case '\r' -> b.append("\\r");
-        case '\t' -> b.append("\\t");
-        default -> {
-          if (Character.isISOControl(c) || c == 0x2028 || c == 0x2029) b.append(String.format("\\u%04x", c));
-          else b.append((char) c);
-        }
-      }
-    });
-    return b.toString();
   }
 
   /** The email from the config and the Modcron message, checked; nothing is sent here. */

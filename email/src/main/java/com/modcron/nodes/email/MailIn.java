@@ -156,7 +156,8 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
               help =
                   "On: each attachment of a mail becomes an attachment of the Modcron message"
                       + " (attachments[n].attachment names it). Off: they are listed only (name,"
-                      + " type, size).")
+                      + " type, size). Where a name is taken already in the mail, the next one is"
+                      + " named 2-<name>, 3-<name> and so on, and originalName says the name it had.")
           Boolean attachments,
       @Field(
               label = "Largest email (MB)",
@@ -575,11 +576,25 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
             Page.Item.of(key, payload).with(lease.attachment("email.eml", "message/rfc822", raw)), true);
       }
       payload.setAll(r.payload());
+      sayRenamed(host, info.uid(), payload);
       Page.Item item = Page.Item.of(key, payload);
       for (var a : r.attachments()) {
         item = item.with(a);
       }
       return new Built(item, true);
+    }
+  }
+
+  /** One line in the node log for a mail whose attachments had the same name. */
+  private static void sayRenamed(TriggerHost<Config> host, long uid, ObjectNode payload) {
+    List<String[]> renamed = new ArrayList<>();
+    for (var a : payload.path("attachments")) {
+      if (a.has("originalName")) {
+        renamed.add(new String[] {a.path("originalName").asString(), a.path("name").asString()});
+      }
+    }
+    if (!renamed.isEmpty()) {
+      host.log().info("Email UID " + uid + " has attachments of the same name: " + Support.renames(renamed));
     }
   }
 
