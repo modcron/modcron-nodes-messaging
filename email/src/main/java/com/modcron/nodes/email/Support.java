@@ -201,9 +201,14 @@ final class Support {
 
   /** Renamed attachments, each {the name it had, the name it has}, as a log line says them. */
   static String renames(java.util.List<String[]> renamed) {
+    return renames(renamed, "is named");
+  }
+
+  /** As {@link #renames(java.util.List)}, with other words between the two. */
+  static String renames(java.util.List<String[]> renamed, String verb) {
     java.util.List<String> said = new java.util.ArrayList<>();
     for (String[] r : renamed.subList(0, Math.min(NAMES_SAID, renamed.size()))) {
-      said.add("'" + cut(visible(r[0]), 60) + "' is named '" + cut(visible(r[1]), 60) + "'");
+      said.add("'" + cut(visible(r[0]), 60) + "' " + verb + " '" + cut(visible(r[1]), 60) + "'");
     }
     return String.join(", ", said)
         + (renamed.size() > NAMES_SAID ? " and " + (renamed.size() - NAMES_SAID) + " more" : "");

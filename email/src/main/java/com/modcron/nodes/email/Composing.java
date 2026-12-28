@@ -181,7 +181,7 @@ final class Composing {
       for (Attachment a : m.attachments()) {
         MimeBodyPart part = new MimeBodyPart();
         String name = PartName.clean(a.name());
-        part.setDataHandler(new DataHandler(new AttachmentSource(a, name)));
+        part.setDataHandler(new DataHandler(new AttachmentSource(a, name, PartName.type(a.contentType()))));
         part.setFileName(name);
         part.setDisposition(MimeBodyPart.ATTACHMENT);
         mixed.addBodyPart(part);
@@ -272,7 +272,7 @@ final class Composing {
   }
 
   /** A Modcron attachment as the content of a part: read as it is written, never copied. */
-  record AttachmentSource(Attachment a, String partName) implements DataSource {
+  record AttachmentSource(Attachment a, String partName, String partType) implements DataSource {
     @Override
     public InputStream getInputStream() {
       return a.openStream();
@@ -285,8 +285,7 @@ final class Composing {
 
     @Override
     public String getContentType() {
-      String t = a.contentType();
-      return t == null || t.isBlank() ? "application/octet-stream" : t;
+      return partType;
     }
 
     @Override

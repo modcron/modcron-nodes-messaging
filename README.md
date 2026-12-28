@@ -261,7 +261,7 @@ One email per Modcron message. Every field but the account may use `{{path}}`.
 |---|---|
 | To, Cc, Bcc | addresses separated by commas or semicolons (`Ada <ada@example.com>, bob@example.com`), or a path to a list of them or to Mail In's `{address, name}` (`{{payload.from}}` answers a mail). At most 500 in all. Bcc is never written into the mail. |
 | Subject, Text, HTML | the subject (line breaks become spaces); text and/or HTML (both: `multipart/alternative`) |
-| Attachments, All attachments | names of the Modcron message's attachments, or all of them; streamed into the mail as it is written. In a mail, control characters and line breaks in an attachment's name become `_` and the name is cut to 255 bytes of UTF-8; the node log says which names changed |
+| Attachments, All attachments | names of the Modcron message's attachments, or all of them; streamed into the mail as it is written. In a mail, control characters and line breaks in an attachment's name become `_` and the name is cut to 255 bytes of UTF-8; the node log says which names changed. A content type is cleaned the same way, and one that cannot be read is sent as `application/octet-stream`, which the log says too |
 | From, Reply-To | optional; From defaults to the account's |
 | Header fields | your own, such as `In-Reply-To: {{payload.messageId}}` and `References` to answer in a thread. Fields the node sets itself (From, To, Subject, Message-ID, Content-Type …) cannot be set, and a value with a line break is refused. |
 | Largest email (MB) | 1 to 128, default 25, the mail as written (attachments about a third larger than the files) |

@@ -72,11 +72,12 @@ It is done only for mail that was emitted whole, and only after the saved place 
 with its header only is left as it is. _Avoid_: archive, acknowledge, consume.
 
 **Attachment name (in an email)** — The name an attachment's part carries in a sent email: the Modcron attachment's
-name with control characters and line breaks as `_`, cut to 255 bytes of UTF-8. The node log says which names it
+name with control characters (line breaks included) as `_`, cut to 255 bytes of UTF-8. The node log says which names it
 changed. _Avoid_: sanitised name, escaped name.
 
-**Original name** — In Mail In's `payload.attachments`, the name an attachment had before it was named `2-<name>`
-because an earlier attachment of the same email had that name. Only such an entry has it. _Avoid_: old name, real name.
+**Original name** — The name an attachment had before a node renamed it, because another attachment of the same message
+had that name. Shown in the result as `originalName` (Mail In's `payload.attachments`, Microsoft Mail's get-attachment);
+only a renamed attachment has it. _Avoid_: old name, real name.
 
 **Email** — One mail: in a folder (Mail In emits one Modcron message per email) or sent (Send Email sends one per
 Modcron message). Help texts say "email" or "mail", never a bare "message". _Avoid_: message (alone), letter, post.

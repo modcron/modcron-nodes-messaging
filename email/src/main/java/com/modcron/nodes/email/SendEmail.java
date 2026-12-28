@@ -329,7 +329,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
               + Support.size(limit)
               + "); nothing was sent");
     }
-    sayChangedNames(host, mail.attachments());
+    sayChanged(host, mail.attachments());
     ObjectNode r = Support.F.objectNode();
     r.put("messageId", id);
     if (host.simulating()) {
@@ -353,18 +353,31 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     return Outputs.to("out", Support.write(in, c.resultPath(), RESULT_PATH, r));
   }
 
-  /** One line in the node log for the Modcron message, naming the attachments the email names otherwise. */
-  private static void sayChangedNames(NodeHost<Config> host, List<Attachment> attachments) {
-    List<String[]> changed = new ArrayList<>();
+  /** One line in the node log for the Modcron message, naming what the email writes otherwise. */
+  private static void sayChanged(NodeHost<Config> host, List<Attachment> attachments) {
+    List<String[]> names = new ArrayList<>();
+    List<String[]> types = new ArrayList<>();
     for (Attachment a : attachments) {
-      String clean = PartName.clean(a.name());
-      if (!clean.equals(a.name())) {
-        changed.add(new String[] {a.name(), clean});
+      String name = PartName.clean(a.name());
+      if (!name.equals(a.name())) {
+        names.add(new String[] {a.name(), name});
+      }
+      String given = a.contentType();
+      if (given != null && !given.isBlank() && !PartName.type(given).equals(given)) {
+        types.add(new String[] {given, PartName.type(given)});
       }
     }
-    if (!changed.isEmpty()) {
-      host.log().warn("Attachment names in the email were changed (control characters and line breaks become _, at most "
-          + PartName.MOST_BYTES + " bytes): " + Support.renames(changed));
+    List<String> said = new ArrayList<>();
+    if (!names.isEmpty()) {
+      said.add("names (control characters and line breaks become _, at most " + PartName.MOST_BYTES + " bytes): "
+          + Support.renames(names));
+    }
+    if (!types.isEmpty()) {
+      said.add("content types (cleaned the same way; " + PartName.ANY_TYPE + " where one cannot be read): "
+          + Support.renames(types, "is written as"));
+    }
+    if (!said.isEmpty()) {
+      host.log().warn("Attachments in the email were changed: " + String.join("; ", said));
     }
   }
 

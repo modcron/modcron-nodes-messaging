@@ -151,6 +151,31 @@ class SendEmailTest {
     }
   }
 
+  @Test
+  void aContentTypeWithALineBreakAddsNoHeaderLineAndAnUnreadableOneStillGoesOut() throws Exception {
+    try (NodeHarness h = node(send("allAttachments", true)).start()) {
+      h.send(h.message("{}")
+          .withAttachment("quoted.txt", "text/plain; a=\"b\nX-Injected: yes\"", "x".getBytes(StandardCharsets.US_ASCII))
+          .withAttachment("bad\n.bin", "nonsense\r\nX-Injected: yes", "y".getBytes(StandardCharsets.US_ASCII)));
+      h.next("out");
+      assertThat(t.gm.waitForIncomingEmail(5000, 1)).isTrue();
+      Multipart mixed = (Multipart) t.gm.getReceivedMessages()[0].getContent();
+      assertThat(mixed.getCount()).isEqualTo(3);
+      for (int i = 1; i < 3; i++) {
+        jakarta.mail.internet.MimeBodyPart part = (jakarta.mail.internet.MimeBodyPart) mixed.getBodyPart(i);
+        assertThat(java.util.Collections.list(part.getAllHeaderLines()).stream().flatMap(String::lines))
+            .noneMatch(l -> l.startsWith("X-Injected"));
+      }
+      assertThat(new jakarta.mail.internet.ContentType(((Part) mixed.getBodyPart(1)).getContentType()).getParameter("a"))
+          .isEqualTo("b_X-Injected: yes");
+      assertThat(new jakarta.mail.internet.ContentType(((Part) mixed.getBodyPart(2)).getContentType()).getBaseType())
+          .isEqualToIgnoringCase("application/octet-stream");
+      assertThat(h.log()).filteredOn(l -> l.contains("were changed")).singleElement().asString()
+          .contains("'bad\\n.bin' is named 'bad_.bin'", "is written as 'application/octet-stream'")
+          .doesNotContain("\n");
+    }
+  }
+
   /** Sends one attachment of this name: one part, its headers as expected, the change said once if there is one. */
   private void assertNameGoesOutAs(String name, String expected) throws Exception {
     t.close();
