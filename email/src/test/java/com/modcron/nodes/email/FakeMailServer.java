@@ -43,6 +43,14 @@ final class FakeMailServer implements AutoCloseable {
     NORMAL,
     /** Accepts the connection and never says a word. */
     SILENT,
+    /** Closes the connection at once, without a word. */
+    CLOSES_AT_ONCE,
+    /** Starts its greeting, and closes. */
+    DROPS_MID_GREETING,
+    /** Greets with a BYE, and closes. */
+    GREETS_WITH_BYE,
+    /** Answers the first command with a BYE, and closes. */
+    ANSWERS_WITH_BYE,
     /** Starts the answer to the first command, and closes. */
     DROPS_MID_ANSWER
   }
@@ -168,6 +176,23 @@ final class FakeMailServer implements AutoCloseable {
       InputStream in = s.getInputStream();
       OutputStream out = s.getOutputStream();
       boolean secure = security == Security.IMPLICIT_TLS;
+      switch (behaviour) {
+        case CLOSES_AT_ONCE -> {
+          return;
+        }
+        case DROPS_MID_GREETING -> {
+          out.write("* OK IM".getBytes(StandardCharsets.ISO_8859_1));
+          out.flush();
+          return;
+        }
+        case GREETS_WITH_BYE -> {
+          say(out, "* BYE going down");
+          return;
+        }
+        default -> {
+          // greets
+        }
+      }
       say(out, protocol == Protocol.SMTP ? "220 fake.example ESMTP ready" : "* OK IMAP ready");
       String line;
       while ((line = readLine(in)) != null) {
@@ -175,6 +200,10 @@ final class FakeMailServer implements AutoCloseable {
         String[] w = line.strip().split("\\s+");
         String tag = protocol == Protocol.IMAP ? w[0] : "";
         String verb = (protocol == Protocol.IMAP && w.length > 1 ? w[1] : w[0]).toUpperCase();
+        if (behaviour == Behaviour.ANSWERS_WITH_BYE) {
+          say(out, "* BYE going down");
+          return;
+        }
         if (behaviour == Behaviour.DROPS_MID_ANSWER) {
           say(out, protocol == Protocol.SMTP ? "250-fake.example" : "* CAPABILITY IMAP4rev1");
           return;

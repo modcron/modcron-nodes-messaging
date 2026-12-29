@@ -8,6 +8,7 @@ import jakarta.mail.FolderNotFoundException;
 import jakarta.mail.MessagingException;
 import jakarta.mail.StoreClosedException;
 import java.io.EOFException;
+import java.io.IOException;
 import java.io.InterruptedIOException;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
@@ -111,6 +112,7 @@ final class MailFailure extends Exception {
       if (t instanceof FolderClosedException || t instanceof StoreClosedException
           || t instanceof EOFException || t instanceof SocketException
           || t instanceof InterruptedIOException
+          || closedBeforeGreeting(t)
           || t.getClass().getSimpleName().equals("ConnectionException")
           || t.getClass().getSimpleName().equals("SocketConnectException")) {
         kind = Kind.OUTAGE;
@@ -139,6 +141,17 @@ final class MailFailure extends Exception {
       words = server + ": " + Why.of(e);
     }
     return new MailFailure(kind, blank(words, password), e);
+  }
+
+  /**
+   * Whether the IMAP server closed the connection before its greeting was whole. The mail library
+   * says so with a plain IOException, known only by its words; later in a conversation it wraps the
+   * same words in a ConnectionException.
+   */
+  private static boolean closedBeforeGreeting(Throwable t) {
+    return t.getClass() == IOException.class
+        && t.getMessage() != null
+        && t.getMessage().startsWith("Connection dropped by server");
   }
 
   private static Throwable next(Throwable t) {
