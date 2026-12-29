@@ -17,18 +17,20 @@ import org.junit.jupiter.api.Test;
  */
 class TlsTest {
   GreenMail gm;
-  int imaps = TestMail.freePort();
-  int smtp = TestMail.freePort();
+  int imaps;
+  int smtp;
 
   @BeforeEach
   void server() {
     gm =
         new GreenMail(
             new ServerSetup[] {
-              new ServerSetup(imaps, "127.0.0.1", ServerSetup.PROTOCOL_IMAPS),
-              new ServerSetup(smtp, "127.0.0.1", ServerSetup.PROTOCOL_SMTP).setStartTlsEnabled(true)
+              new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_IMAPS),
+              new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP).setStartTlsEnabled(true)
             });
-    gm.start();
+    gm.start(); // on ports it finds itself: one looked up before can be taken by then
+    imaps = gm.getImaps().getPort();
+    smtp = gm.getSmtp().getPort();
     gm.setUser(TestMail.ADA, TestMail.ADA, TestMail.PASSWORD);
   }
 
