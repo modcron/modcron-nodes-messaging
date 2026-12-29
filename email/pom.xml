@@ -17,7 +17,7 @@
     <!-- The Node API this plugin compiles against: 0.2.x is built and tested on 0.13 (the last release, 0.1.0, on 0.7). -->
     <modcron.node-api.version>0.13.0</modcron.node-api.version>
     <!-- The plugin kit commit shaded into the jar: the jar's manifest names it. -->
-    <modcron.kit.commit>b82da61c22b2fb52a0d628a98e2023b13778815b</modcron.kit.commit>
+    <modcron.kit.commit>7955c7041aaa8fe144a04ed566d153772989ce90</modcron.kit.commit>
     <angus-mail.version>2.0.5</angus-mail.version>
     <jakarta-mail-api.version>2.1.5</jakarta-mail-api.version>
     <angus-activation.version>2.0.3</angus-activation.version>

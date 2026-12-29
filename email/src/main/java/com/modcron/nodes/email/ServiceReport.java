@@ -25,7 +25,7 @@ final class ServiceReport {
   /** A connection to a server of the account could not be made or signed in. */
   static void connectFailed(NodeHost<?> host, String service, MailFailure f) {
     switch (f.kind()) {
-      case SIGN_IN, TLS, OUTAGE -> say(host, service, ServiceHealth.ERROR, cut(f.getMessage()));
+      case SIGN_IN, TLS, OUTAGE, NOT_NOW -> say(host, service, ServiceHealth.ERROR, cut(f.getMessage()));
       case REFUSED -> {
         // the server answered and refused something of this call: not the service's failure
       }

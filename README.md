@@ -236,10 +236,17 @@ values, up to 64 KB; `headersCut` says when more was left out).
   it was emitted *and* the place saying so was saved (the next look, which follows at once). A restart, an upgrade or
   a dropped connection goes on where it was; a crash just after an emit can emit that mail again, unread.
 - **Trouble.** A dropped connection, a server that cannot be reached or does not answer, or a certificate that fails
-  the check raises the node's alarm and connects again, waiting longer each time (the kit's outage). An IDLE is renewed
+  the check raises the node's alarm; the node connects again for ever, at most about a minute after the last try. A
+  server that answers "not now" (`UNAVAILABLE`, `INUSE`, `LIMIT`, `SERVERBUG`), or fails in a way the node does not
+  know, does the same with waits that grow to 15 minutes. An IDLE is renewed
   every 5 minutes; a server that does not answer within 30 s when asked to end it has its connection closed and made
-  again. A refused sign-in raises the alarm at once and fails the trigger after 5 tries in a row. A missing folder
-  fails it after 5, in words.
+  again. A missing folder, or one the account may not open, raises the alarm in words and is tried again every 5
+  minutes or so: the node goes on by itself once it is put right.
+- **A refused sign-in** raises the alarm at once. After 5 refused sign-ins the node stops signing in and its alarm stays,
+  as an account can be locked after wrong logins. An outage in between does not start the count again. The node still
+  shows as Enabled then: Enabled with this alarm means stopped. Put the account right, then reset the node. A deploy that changes the node, an enable, a server restart or
+  an update of the plugin starts it again too: while the sign-in is still refused, each costs 5 more tries. A deploy
+  with nothing changed does nothing.
 - **Large mail.** A mail over *Largest email*, or larger than this server's working memory can read (about one and
   three quarters of its size, counted as it is read), is emitted with its header fields only; `notFetched` says why,
   and it is left as it is for a person. A mail that fits but finds the memory taken just now waits, with the alarm,

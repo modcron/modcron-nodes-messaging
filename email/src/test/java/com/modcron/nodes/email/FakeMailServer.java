@@ -126,6 +126,12 @@ final class FakeMailServer implements AutoCloseable {
   /** The refusal text; the stand-in may echo what it was given, as a careless server would. */
   volatile boolean refusalEchoesPassword;
   volatile int messages = 42;
+  /** The answer to every IMAP LOGIN, without its tag; null for the usual one. */
+  volatile String loginAnswer;
+  /** Whether the folder is there, for LIST. */
+  volatile boolean folderIsThere = true;
+  /** The answer to every IMAP SELECT, without its tag. */
+  volatile String selectAnswer = "NO not here";
 
   final List<String> commands = new CopyOnWriteArrayList<>();
 
@@ -285,11 +291,16 @@ final class FakeMailServer implements AutoCloseable {
               boolean ok = line.strip().endsWith(expect) && !refuseSignIn;
               say(
                   out,
-                  ok
+                  loginAnswer != null
+                      ? tag + " " + loginAnswer
+                      : ok
                       ? tag + " OK signed in"
                       : tag + " NO [AUTHENTICATIONFAILED] sign-in refused"
                           + (refusalEchoesPassword ? " for " + PASSWORD : ""));
             }
+            case "LIST" ->
+                say(out, (folderIsThere ? "* LIST () \"/\" INBOX\r\n" : "") + tag + " OK done");
+            case "SELECT" -> say(out, tag + " " + selectAnswer);
             case "EXAMINE" ->
                 say(
                     out,

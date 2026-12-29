@@ -20,12 +20,14 @@ import java.security.cert.CertificateException;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLHandshakeException;
 
 /**
  * A failure talking to a mail server, in words, with what kind it is: the server could not be
- * reached or the connection was lost (an outage: try again), it refused the sign-in (a person
+ * reached or the connection was lost, it answered "not now", it refused the sign-in (a person
  * must act), its certificate failed the check, or it refused what was asked. The words never hold
  * the password.
  */
@@ -35,6 +37,10 @@ final class MailFailure extends Exception {
   enum Kind {
     /** Unreachable, the connection lost or timed out, the server going away: try again. */
     OUTAGE,
+    /**
+     * The server answered that it cannot do it now, or failed in a way not known here: try again.
+     */
+    NOT_NOW,
     /** The sign-in was refused. */
     SIGN_IN,
     /** TLS failed: the certificate, its name, or no STARTTLS offered. */
@@ -42,6 +48,21 @@ final class MailFailure extends Exception {
     /** The server refused what was asked (a folder that is not there, a command it said no to). */
     REFUSED
   }
+
+  /**
+   * The code a server puts at the start of a refusal, such as [UNAVAILABLE] (RFC 5530). A refused
+   * sign-in with one of the first two groups is not one: the password was not judged wrong.
+   */
+  private static final Pattern CODE = Pattern.compile("^\\[([A-Za-z-]+)[ \\]]");
+
+  private static final Set<String> NOT_NOW_CODES =
+      Set.of("UNAVAILABLE", "INUSE", "LIMIT", "SERVERBUG");
+
+  private static final Set<String> REFUSED_CODES =
+      Set.of("PRIVACYREQUIRED", "CONTACTADMIN", "NOPERM", "NONEXISTENT", "CANNOT");
+
+  private static final Set<String> SIGN_IN_CODES =
+      Set.of("AUTHENTICATIONFAILED", "AUTHORIZATIONFAILED", "EXPIRED");
 
   private final Kind kind;
 
@@ -70,6 +91,12 @@ final class MailFailure extends Exception {
     for (Throwable t = e; t != null && seen.add(t); t = next(t)) {
       if (t instanceof AuthenticationFailedException) {
         String m = clean(t.getMessage());
+        Kind said = byCode(m);
+        if (said == Kind.NOT_NOW || said == Kind.REFUSED) {
+          kind = said;
+          words = server + " did not take the sign-in: " + m;
+          break;
+        }
         kind = Kind.SIGN_IN;
         words =
             server
@@ -137,10 +164,27 @@ final class MailFailure extends Exception {
       }
     }
     if (kind == null) {
-      kind = Kind.REFUSED;
+      Kind said = byCode(clean(e.getMessage()));
+      kind = said == null ? Kind.NOT_NOW : said;
       words = server + ": " + Why.of(e);
     }
     return new MailFailure(kind, blank(words, password), e);
+  }
+
+  /** What the code at the start of a server's refusal says, or null: no code, or not a known one. */
+  private static Kind byCode(String refusal) {
+    Matcher m = CODE.matcher(refusal);
+    if (!m.find()) {
+      return null;
+    }
+    String code = m.group(1).toUpperCase(Locale.ROOT);
+    if (NOT_NOW_CODES.contains(code)) {
+      return Kind.NOT_NOW;
+    }
+    if (REFUSED_CODES.contains(code)) {
+      return Kind.REFUSED;
+    }
+    return SIGN_IN_CODES.contains(code) ? Kind.SIGN_IN : null;
   }
 
   /**
@@ -194,8 +238,9 @@ final class MailFailure extends Exception {
       return "";
     }
     String s = m.strip();
-    // an IMAP answer's tag and the library's own prefixes say nothing to a person
-    s = s.replaceFirst("^[A-Z]?[0-9]+ (NO|BAD) ", "");
+    // an IMAP answer's tag and the library's own prefixes say nothing to a person; the tag's letters
+    // count the connections made, so on a server that has run for long there are several
+    s = s.replaceFirst("^[A-Z]*[0-9]+ (NO|BAD) ", "");
     return Support.cut(s.replaceAll("\\s+", " "), 200);
   }
 

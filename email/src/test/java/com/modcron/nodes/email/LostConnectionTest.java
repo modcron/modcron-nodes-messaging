@@ -44,7 +44,7 @@ class LostConnectionTest {
   void anotherInputOrOutputFailureIsNotTakenForALostConnection() {
     for (IOException e : List.of(new IOException("something else"), new IOException())) {
       MailFailure f = MailFailure.of(new MessagingException(e.getMessage(), e), "The IMAP server", "");
-      assertThat(f.kind()).as("%s", e).isEqualTo(MailFailure.Kind.REFUSED);
+      assertThat(f.kind()).as("%s", e).isEqualTo(MailFailure.Kind.NOT_NOW);
       assertThat(f.getMessage()).doesNotContain("the connection was lost");
     }
   }

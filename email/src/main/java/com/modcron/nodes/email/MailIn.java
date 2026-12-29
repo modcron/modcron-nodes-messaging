@@ -56,8 +56,15 @@ import tools.jackson.databind.node.ObjectNode;
             + " a restart, an upgrade or a dropped connection loses and repeats nothing; a crash"
             + " just after a mail was emitted can emit it again (each Modcron message carries the"
             + " mail's messageId, uid and uidValidity, to tell a repeat). If the connection drops it"
-            + " connects again, waiting longer each time, and raises the node's alarm until it is"
-            + " back; a refused sign-in fails the trigger after 5 tries in a row. Mail larger"
+            + " connects again, at most a minute after the last try, and raises the node's alarm"
+            + " until it is back; a server that answers it cannot do it now is asked again after"
+            + " at most 15 minutes, and a missing folder is looked for again every 5 minutes or"
+            + " so. Only a refused sign-in makes it give up: after 5 refused sign-ins it stops,"
+            + " with its alarm raised, because an account can be locked after wrong logins. The node still"
+            + " shows as Enabled then: Enabled with this alarm means stopped. Put the account"
+            + " right, then reset the node. A deploy that changes the node, an enable, a server"
+            + " restart or an update of the plugin starts it again too: while the sign-in is still"
+            + " refused, each costs 5 more tries. Mail larger"
             + " than Largest email, or than this server can hold, is emitted with its header"
             + " fields only (notFetched says why) and left as it is. Anyone can send mail to an"
             + " address: check the sender before a flow acts on what a mail says."
@@ -313,13 +320,17 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
       return switch (f.kind()) {
         // a certificate that fails the check is an outage too: it is the server's to put right
         // (an expired certificate renewed), and the node finds the server again by itself
-        case OUTAGE, TLS -> Trouble.OUTAGE;
+        case OUTAGE, TLS -> Trouble.UNREACHABLE;
+        case NOT_NOW -> Trouble.OUTAGE;
         case SIGN_IN -> Trouble.SIGN_IN;
-        case REFUSED -> Trouble.STUCK;
+        case REFUSED -> Trouble.OPERATOR_MUST_CHANGE;
       };
     }
     if (e instanceof ConnectionsFull) {
       return Trouble.BUSY;
+    }
+    if (e.getClass() == NodeError.class) {
+      return Trouble.OPERATOR_MUST_CHANGE; // the account's or the node's settings cannot be used
     }
     return super.trouble(e);
   }
