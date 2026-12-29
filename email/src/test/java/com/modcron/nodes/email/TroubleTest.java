@@ -62,6 +62,10 @@ class TroubleTest {
     "NO something odd, OUTAGE",
     "NO [NOPERM] not yours, OPERATOR_MUST_CHANGE",
     "NO [NONEXISTENT] gone, OPERATOR_MUST_CHANGE",
+    "NO [CANNOT] not a mailbox name, OPERATOR_MUST_CHANGE",
+    "NO [noperm] not yours, OPERATOR_MUST_CHANGE",
+    "NO [AUTHORIZATIONFAILED] not as this user, SIGN_IN",
+    "NO see [NOPERM] in the manual, OUTAGE",
   })
   void aFolderThatCannotBeOpenedIsSortedByItsCode(String answer, Trouble expected) throws Exception {
     try (FakeMailServer s = new FakeMailServer(Protocol.IMAP, Security.PLAIN, null)) {
@@ -82,6 +86,16 @@ class TroubleTest {
     assertThat(in.trouble(new NodeError("no such account"))).isEqualTo(Trouble.OPERATOR_MUST_CHANGE);
     assertThat(in.trouble(new MailFailure(MailFailure.Kind.TLS, "certificate", null))).isEqualTo(Trouble.UNREACHABLE);
     assertThat(in.trouble(new MailFailure(MailFailure.Kind.OUTAGE, "lost", null))).isEqualTo(Trouble.UNREACHABLE);
+  }
+
+  @Test
+  void anAccountWhoseServerAnswersNotNowIsSaidToFail() throws Exception {
+    try (FakeMailServer s = new FakeMailServer(Protocol.IMAP, Security.PLAIN, null);
+        NodeHarness h = in(s)) {
+      s.loginAnswer = "NO [UNAVAILABLE] try later";
+      Rounds.firstLook(h);
+      MailInTest.tickUntil(h, () -> h.serviceStatus("mail").filter(x -> x.text().contains("try later")).isPresent());
+    }
   }
 
   /** The mail library's tags grow from A1 to AA1 and on with each connection it makes. */
