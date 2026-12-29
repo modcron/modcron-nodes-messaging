@@ -8,6 +8,9 @@ import com.modcron.nodes.email.FakeMailServer.Behaviour;
 import com.modcron.nodes.email.FakeMailServer.Protocol;
 import com.modcron.nodes.email.FakeMailServer.Security;
 import com.modcron.testing.NodeHarness;
+import jakarta.mail.MessagingException;
+import java.io.IOException;
+import java.util.List;
 import javax.net.ssl.SSLSocketFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,6 +37,15 @@ class LostConnectionTest {
               () -> Mailbox.open(a, "INBOX", true, null, (SSLSocketFactory) SSLSocketFactory.getDefault()));
       assertThat(f.kind()).isEqualTo(MailFailure.Kind.OUTAGE);
       assertThat(f.getMessage()).contains("127.0.0.1:" + s.port()).contains("the connection was lost (");
+    }
+  }
+
+  @Test
+  void anotherInputOrOutputFailureIsNotTakenForALostConnection() {
+    for (IOException e : List.of(new IOException("something else"), new IOException())) {
+      MailFailure f = MailFailure.of(new MessagingException(e.getMessage(), e), "The IMAP server", "");
+      assertThat(f.kind()).as("%s", e).isEqualTo(MailFailure.Kind.REFUSED);
+      assertThat(f.getMessage()).doesNotContain("the connection was lost");
     }
   }
 
