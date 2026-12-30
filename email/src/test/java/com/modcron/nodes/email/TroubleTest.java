@@ -65,6 +65,7 @@ class TroubleTest {
     "NO [CANNOT] not a mailbox name, OPERATOR_MUST_CHANGE",
     "NO [noperm] not yours, OPERATOR_MUST_CHANGE",
     "NO [AUTHORIZATIONFAILED] not as this user, SIGN_IN",
+    "NO [EXPIRED] password too old, SIGN_IN",
     "NO see [NOPERM] in the manual, OUTAGE",
   })
   void aFolderThatCannotBeOpenedIsSortedByItsCode(String answer, Trouble expected) throws Exception {
