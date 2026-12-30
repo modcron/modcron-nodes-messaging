@@ -59,11 +59,13 @@ import tools.jackson.databind.node.ObjectNode;
             + " connects again, at most a minute after the last try, and raises the node's alarm"
             + " until it is back; a server that answers it cannot do it now is asked again after"
             + " at most 15 minutes, and a missing folder is looked for again every 5 minutes or"
-            + " so. Only a refused sign-in makes it give up: after 5 refused sign-ins it stops,"
-            + " with its alarm raised, because an account can be locked after wrong logins. The node still"
-            + " shows as Enabled then: Enabled with this alarm means stopped. Put the account"
-            + " right, then reset the node. A deploy that changes the node, an enable, a server"
-            + " restart or an update of the plugin starts it again too: while the sign-in is still"
+            + " so. Only a refused sign-in makes it stop: it tries 5 times, over about 8 minutes,"
+            + " then makes no more calls and keeps its alarm, because an account can be locked"
+            + " after wrong logins. It goes on by itself, at once, when the account is changed;"
+            + " if the account was right all along, reset the node. The node still shows as"
+            + " Enabled then: Enabled with this alarm means stopped. A deploy that changes the"
+            + " node, an enable, a server restart or an update of the plugin starts it again"
+            + " too: while the sign-in is still"
             + " refused, each costs 5 more tries. Mail larger"
             + " than Largest email, or than this server can hold, is emitted with its header"
             + " fields only (notFetched says why) and left as it is. Anyone can send mail to an"
@@ -305,7 +307,19 @@ public class MailIn extends PollingTrigger<MailIn.Config> {
 
   @Override
   protected String serviceName(Config c) {
-    return "the IMAP server of the account '" + (c.account() == null ? "" : c.account().strip()) + "'";
+    // short: the kit's alarm puts what to do after this name, and Modcron cuts it at its end
+    return "the IMAP server of '" + (c.account() == null ? "" : c.account().strip()) + "'";
+  }
+
+  /** The whole account, read anew at each poll: any change of it is a new thing to sign in with. */
+  @Override
+  protected Record signsInWith(TriggerHost<Config> host) throws Exception {
+    return EmailAccount.of(host, host.config().account());
+  }
+
+  @Override
+  protected String credentialName(Config c) {
+    return "password";
   }
 
   @Override

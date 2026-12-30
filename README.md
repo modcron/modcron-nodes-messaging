@@ -243,11 +243,13 @@ values, up to 64 KB; `headersCut` says when more was left out).
   5 seconds); a server that does not answer within 30 seconds when asked to end it has its connection closed and made
   again. A missing folder, or one the account may not open, raises the alarm in words and is tried again every 5
   minutes or so: the node goes on by itself once it is put right.
-- **A refused sign-in** raises the alarm at once. After 5 refused sign-ins the node stops signing in and its alarm stays,
-  as an account can be locked after wrong logins. An outage in between does not start the count again. The node still
-  shows as Enabled then: Enabled with this alarm means stopped. Put the account right, then reset the node. A deploy that changes the node, an enable, a server restart or
-  an update of the plugin starts it again too: while the sign-in is still refused, each costs 5 more tries. A deploy
-  with nothing changed does nothing.
+- **A refused sign-in** raises the alarm at once. The node tries the same account 5 times, over about 8 minutes, then
+  makes no more calls and keeps its alarm, as an account can be locked after wrong logins. An outage in between does
+  not start the count again. It goes on by itself as soon as the account is changed (the password or any other of
+  its settings), before or after it stopped; if the account was right all along, reset the node. The node still shows
+  as Enabled then: Enabled with this alarm means stopped. A deploy that changes the node, an enable, a server restart
+  or an update of the plugin starts it again too: while the sign-in is still refused, each costs 5 more tries. A
+  deploy with nothing changed does nothing.
 - **Large mail.** A mail over *Largest email*, or larger than this server's working memory can read (about one and
   three quarters of its size, counted as it is read), is emitted with its header fields only; `notFetched` says why,
   and it is left as it is for a person. A mail that fits but finds the memory taken just now waits, with the alarm,

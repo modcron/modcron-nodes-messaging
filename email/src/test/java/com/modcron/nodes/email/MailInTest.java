@@ -379,7 +379,7 @@ class MailInTest {
       t.deliver(TestMail.ADA, 1, "next");
       Rounds.out(h, 2);
       assertThat(subjects(h)).containsExactly("large", "next 0");
-      assertThat(h.log()).anyMatch(l -> l.contains("Has not reached the IMAP server of the account 'mail'"));
+      assertThat(h.log()).anyMatch(l -> l.contains("Has not reached the IMAP server of 'mail'"));
       assertThat(h.log()).anyMatch(l -> l.contains("Connected again to"));
       assertThat(h.report().toString()).doesNotContain(TestMail.PASSWORD);
     }
@@ -398,7 +398,7 @@ class MailInTest {
       t.deliver(TestMail.ADA, 1, "after");
       tickUntil(h, () -> h.received("out").size() == 2);
       assertThat(subjects(h)).containsExactly("before 0", "after 0");
-      assertThat(h.log()).anyMatch(l -> l.contains("Reached the IMAP server of the account 'mail' again"));
+      assertThat(h.log()).anyMatch(l -> l.contains("Reached the IMAP server of 'mail' again"));
     }
   }
 
