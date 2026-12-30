@@ -239,7 +239,8 @@ values, up to 64 KB; `headersCut` says when more was left out).
   the check raises the node's alarm; the node connects again for ever, at most about a minute after the last try. A
   server that answers "not now" (`UNAVAILABLE`, `INUSE`, `LIMIT`, `SERVERBUG`), or fails in a way the node does not
   know, does the same with waits that grow to 15 minutes. An IDLE is renewed
-  every 5 minutes; a server that does not answer within 30 s when asked to end it has its connection closed and made
+  every minute, followed by a look for mail (the first on a connection, and the first after mail was read, already after
+  5 seconds); a server that does not answer within 30 seconds when asked to end it has its connection closed and made
   again. A missing folder, or one the account may not open, raises the alarm in words and is tried again every 5
   minutes or so: the node goes on by itself once it is put right.
 - **A refused sign-in** raises the alarm at once. After 5 refused sign-ins the node stops signing in and its alarm stays,

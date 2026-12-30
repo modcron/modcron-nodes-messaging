@@ -7,6 +7,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -24,6 +25,9 @@ final class Cutter implements AutoCloseable {
   private final Set<Socket> open = ConcurrentHashMap.newKeySet();
   private volatile boolean silent;
   private volatile boolean refusing;
+  private volatile boolean unannounced;
+  /** The IDLE commands that have come from the node. */
+  final AtomicInteger idles = new AtomicInteger();
   /** Bytes from the server after which a connection is cut, once; -1 for none. */
   private final AtomicLong cutAfter = new AtomicLong(-1);
   final AtomicInteger connections = new AtomicInteger();
@@ -57,6 +61,14 @@ final class Cutter implements AutoCloseable {
     silent = on;
   }
 
+  /**
+   * While on, an IMAP server's word of new mail (plain text only) is held back until the node ends
+   * its IDLE: a server that does not announce what lands as the IDLE begins.
+   */
+  void unannounced(boolean on) {
+    unannounced = on;
+  }
+
   /** Closes new connections at once, while on. */
   void refusing(boolean on) {
     refusing = on;
@@ -75,15 +87,35 @@ final class Cutter implements AutoCloseable {
         open.add(client);
         open.add(server);
         long cut = cutAfter.getAndSet(-1);
-        Thread.ofVirtual().start(() -> pump(client, server, -1));
-        Thread.ofVirtual().start(() -> pump(server, client, cut));
+        StringBuilder held = new StringBuilder();
+        Thread.ofVirtual().start(() -> pump(client, server, -1, held, true));
+        Thread.ofVirtual().start(() -> pump(server, client, cut, held, false));
       } catch (IOException e) {
         // closed, or the server is down: the client sees its connection closed
       }
     }
   }
 
-  private void pump(Socket from, Socket to, long cut) {
+  /**
+   * The bytes to forward from the server in place of these: word of new mail is kept in {@code
+   * held} while {@link #unannounced}, and goes out ahead of what the server says once the node has
+   * ended its IDLE.
+   */
+  private byte[] announce(String said, StringBuilder held) {
+    StringBuilder out = new StringBuilder();
+    synchronized (held) {
+      for (String line : said.split("(?<=\n)")) {
+        if (unannounced && line.matches("\\* [0-9]+ (EXISTS|RECENT)\r\n")) {
+          held.append(line);
+        } else {
+          out.append(line);
+        }
+      }
+    }
+    return out.toString().getBytes(StandardCharsets.ISO_8859_1);
+  }
+
+  private void pump(Socket from, Socket to, long cut, StringBuilder held, boolean fromNode) {
     byte[] buf = new byte[8192];
     long passed = 0;
     try (InputStream in = from.getInputStream(); OutputStream out = to.getOutputStream()) {
@@ -95,6 +127,18 @@ final class Cutter implements AutoCloseable {
         while (silent) {
           Thread.sleep(10);
         }
+        String text = new String(buf, 0, n, StandardCharsets.ISO_8859_1);
+        if (fromNode) {
+          if (text.matches("(?s).*\\sIDLE\r\n")) {
+            idles.incrementAndGet();
+          }
+          if (text.equals("DONE\r\n")) {
+            synchronized (held) {
+              from.getOutputStream().write(held.toString().getBytes(StandardCharsets.ISO_8859_1));
+              held.setLength(0);
+            }
+          }
+        }
         if (cut >= 0 && passed + n > cut) {
           int part = (int) Math.max(0, cut - passed);
           out.write(buf, 0, part);
@@ -102,7 +146,11 @@ final class Cutter implements AutoCloseable {
           cuts.incrementAndGet();
           break;
         }
-        out.write(buf, 0, n);
+        if (!fromNode && unannounced) {
+          out.write(announce(text, held));
+        } else {
+          out.write(buf, 0, n);
+        }
         out.flush();
         passed += n;
       }

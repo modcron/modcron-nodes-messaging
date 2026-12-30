@@ -32,7 +32,8 @@ class MailInTest {
   void server() {
     t = TestMail.start();
     MailIn.secondMillis = 1000;
-    Mailbox.idleWindow = Duration.ofMinutes(5);
+    Mailbox.idleWindow = Mailbox.IDLE_WINDOW;
+    Mailbox.firstIdleWindow = Mailbox.FIRST_IDLE_WINDOW;
     Mailbox.idleEndGrace = Duration.ofSeconds(30);
   }
 
@@ -40,7 +41,8 @@ class MailInTest {
   void close() {
     t.close();
     MailIn.secondMillis = 1000;
-    Mailbox.idleWindow = Duration.ofMinutes(5);
+    Mailbox.idleWindow = Mailbox.IDLE_WINDOW;
+    Mailbox.firstIdleWindow = Mailbox.FIRST_IDLE_WINDOW;
     Mailbox.idleEndGrace = Duration.ofSeconds(30);
     Sessions.readMillis = 60_000;
   }
@@ -527,8 +529,8 @@ class MailInTest {
 
   @Test
   void triggeredByHandItLooksAtOnceAndKeepsItsConnection() throws Exception {
-    // The test mail server does not announce a mail that arrives just as an IDLE begins: with a short
-    // window the next look finds it.
+    // A short window: the test mail server does not announce a mail that arrives just as an IDLE
+    // begins, and the next look finds it.
     Mailbox.idleWindow = Duration.ofSeconds(1);
     try (NodeHarness h = Rounds.started(in(TestMail.in()))) {
       long start = System.nanoTime();
@@ -537,6 +539,49 @@ class MailInTest {
       t.deliver(TestMail.ADA, 1, "after the trigger");
       Rounds.out(h, 1);
       assertThat(h.log().stream().filter(l -> l.contains("Connected")).count()).isEqualTo(1);
+    }
+  }
+
+  private NodeHarness.Builder behind(Cutter cut) {
+    return NodeHarness.of(MailIn.class).config(TestMail.in()).service("mail", t.account(TestMail.ADA, cut.port()));
+  }
+
+  /** The read me promises these two times. */
+  @Test
+  void theIdleIsRenewedEveryMinuteAndFirstAfterFiveSeconds() {
+    assertThat(Mailbox.IDLE_WINDOW).isEqualTo(Duration.ofMinutes(1));
+    assertThat(Mailbox.FIRST_IDLE_WINDOW).isEqualTo(Duration.ofSeconds(5));
+  }
+
+  /** A mail the server leaves unsaid as an IDLE begins must not wait for the whole window. */
+  @Test
+  void aMailTheServerDoesNotAnnounceIsFoundSoonAfterConnectingAndAfterAMail() throws Exception {
+    Mailbox.idleWindow = Duration.ofMinutes(30);
+    Mailbox.firstIdleWindow = Duration.ofSeconds(3);
+    try (Cutter cut = new Cutter(t.imapPort);
+        NodeHarness h = Rounds.started(behind(cut))) {
+      cut.unannounced(true);
+      t.deliver(TestMail.ADA, 1, "after connecting");
+      Rounds.out(h, 1);
+      t.deliver(TestMail.ADA, 1, "after a mail");
+      Rounds.out(h, 2);
+      assertThat(subjects(h)).containsExactly("after connecting 0", "after a mail 0");
+    }
+  }
+
+  @Test
+  void renewingTheIdleReadsNoMailTwice() throws Exception {
+    Mailbox.idleWindow = Duration.ofMillis(200);
+    try (Cutter cut = new Cutter(t.imapPort);
+        NodeHarness h = Rounds.started(behind(cut).config(TestMail.in("afterEmitting", "leave")))) {
+      t.deliver(TestMail.ADA, 3, "once");
+      Rounds.out(h, 3);
+      int before = cut.idles.get();
+      int connections = cut.connections.get();
+      // ten renewals, or sooner a mail read again
+      Rounds.until(() -> cut.idles.get() >= before + 10 || h.received("out").size() > 3);
+      assertThat(subjects(h)).containsExactly("once 0", "once 1", "once 2");
+      assertThat(cut.connections.get()).isEqualTo(connections);
     }
   }
 

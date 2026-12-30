@@ -40,8 +40,23 @@ import org.eclipse.angus.mail.imap.IMAPStore;
  */
 final class Mailbox implements AutoCloseable {
 
-  /** How long an IDLE is left open before it is renewed (also a check that the link is alive). */
-  static volatile Duration idleWindow = Duration.ofMinutes(5);
+  /**
+   * How long an IDLE is left open before it is renewed. The renewal and the look after it are what
+   * notice a server that went away without closing, and mail the server did not announce.
+   */
+  static final Duration IDLE_WINDOW = Duration.ofMinutes(1);
+
+  /** {@link #IDLE_WINDOW}, unless a test sets another. */
+  static volatile Duration idleWindow = IDLE_WINDOW;
+
+  /**
+   * The same for the first IDLE on a connection and the first after mail was read, when shorter
+   * than {@link #idleWindow}: a server may leave unsaid a mail that lands as an IDLE begins.
+   */
+  static final Duration FIRST_IDLE_WINDOW = Duration.ofSeconds(5);
+
+  /** {@link #FIRST_IDLE_WINDOW}, unless a test sets another. */
+  static volatile Duration firstIdleWindow = FIRST_IDLE_WINDOW;
 
   /** How long the server has to end an IDLE when asked, before the connection is taken as dead. */
   static volatile Duration idleEndGrace = Duration.ofSeconds(30);
@@ -67,6 +82,9 @@ final class Mailbox implements AutoCloseable {
    * before) the library takes in silently, and only this tells of it.
    */
   private volatile CountDownLatch wake;
+
+  /** Whether the next IDLE is a short one ({@link #firstIdleWindow}). */
+  private volatile boolean lookSoon = true;
 
   private Mailbox(
       Sockets sockets,
@@ -318,11 +336,13 @@ final class Mailbox implements AutoCloseable {
    * @throws MailFailure if it is larger than {@code cap} after all, or the connection fails
    */
   byte[] raw(Info mail, long cap) throws MailFailure {
+    lookSoon = true;
     return read(new IMAPInputStream(mail.m(), null, -1, true), mail.size(), cap, "The email");
   }
 
   /** The header of a mail, peeked at, at most {@code cap} bytes (the rest is left out). */
   byte[] header(Info mail, int cap) throws MailFailure {
+    lookSoon = true;
     try (InputStream in = new IMAPInputStream(mail.m(), "HEADER", -1, true)) {
       return in.readNBytes(cap);
     } catch (IOException | RuntimeException e) {
@@ -412,9 +432,9 @@ final class Mailbox implements AutoCloseable {
 
   /**
    * Waits for the server to say something changed in the folder (IDLE), at most {@link
-   * #idleWindow}. Ends at once, with the connection kept, when the thread is interrupted. A server
-   * that does not end an IDLE within {@link #idleEndGrace} of being asked has its connection
-   * closed.
+   * #idleWindow} ({@link #firstIdleWindow} on a new connection or after mail was read). Ends at
+   * once, with the connection kept, when the thread is interrupted. A server that does not end an
+   * IDLE within {@link #idleEndGrace} of being asked has its connection closed.
    *
    * @return whether the server said something (else the window ended)
    * @throws InterruptedException if interrupted (a stop, or a trigger by hand)
@@ -424,6 +444,8 @@ final class Mailbox implements AutoCloseable {
     CountDownLatch done = new CountDownLatch(1);
     CountDownLatch woke = new CountDownLatch(1);
     wake = woke;
+    Duration window =
+        lookSoon && firstIdleWindow.compareTo(idleWindow) < 0 ? firstIdleWindow : idleWindow;
     AtomicReference<Throwable> failed = new AtomicReference<>();
     Thread.ofVirtual()
         .name("email-idle")
@@ -440,7 +462,7 @@ final class Mailbox implements AutoCloseable {
             });
     boolean said;
     try {
-      said = woke.await(idleWindow.toMillis(), TimeUnit.MILLISECONDS);
+      said = woke.await(window.toMillis(), TimeUnit.MILLISECONDS);
     } catch (InterruptedException e) {
       wake = null;
       if (!endIdle(done)) {
@@ -469,6 +491,7 @@ final class Mailbox implements AutoCloseable {
     if (t != null) {
       throw failure(t);
     }
+    lookSoon = false; // an IDLE cut short by an interrupt does not count
     return said;
   }
 

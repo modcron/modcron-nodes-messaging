@@ -86,7 +86,7 @@ word is mailbox. _Avoid_: mailbox, label (Gmail's word), directory.
 memory can read. `notFetched` says why in words; it is left as it is. _Avoid_: skipped, truncated.
 
 **IDLE** — The IMAP command with which the server tells a waiting client of new mail at once. Mail In uses it where the
-server offers it, renewing it every 5 minutes; else it looks every Check every seconds. _Avoid_: push, subscribe.
+server offers it, renewing it every minute; else it looks every Check every seconds. _Avoid_: push, subscribe.
 
 **Largest email** — The largest email a node reads whole (Mail In) or sends (Send Email), as written on the wire,
 attachments included: 1 to 128 MB, 25 by default. Past it a mail is read header only, or not sent, in words.
