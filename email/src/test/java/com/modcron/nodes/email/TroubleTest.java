@@ -76,6 +76,30 @@ class TroubleTest {
     }
   }
 
+  /** A server that cannot check a sign-in just now says nothing against the password. */
+  @ParameterizedTest(name = "an SMTP sign-in answered {0}")
+  @CsvSource({
+    "454 4.7.0 Temporary authentication failure, could not check the sign-in for now, check the account",
+    "535 5.7.8 sign-in refused, refused the sign-in, for now",
+  })
+  void anSmtpSignInThatFailsForNowIsNotWordedAsARefusedOne(String answer, String said, String unsaid)
+      throws Exception {
+    try (FakeMailServer s = new FakeMailServer(Protocol.SMTP, Security.PLAIN, null)) {
+      s.authAnswer = answer;
+      EmailAccount a =
+          new EmailAccount(
+              "127.0.0.1", "none", 1, "127.0.0.1", "none", s.port(), FakeMailServer.USER, FakeMailServer.PASSWORD, "anna@example.org", null, false);
+      try (NodeHarness h = NodeHarness.of(SendEmail.class).config(SendEmailTest.send()).service("mail", a).start()) {
+        h.send("{}");
+        assertThat(h.nextError().error().what())
+            .contains(said, answer.substring(0, 3))
+            .doesNotContain(unsaid)
+            .endsWith("nothing was sent");
+        assertThat(s.verbs()).doesNotContain("MAIL");
+      }
+    }
+  }
+
   @Test
   void aMissingFolderAndSettingsThatCannotBeUsedAreForAnOperatorAndABadCertificateIsAnOutage() throws Exception {
     try (FakeMailServer s = new FakeMailServer(Protocol.IMAP, Security.PLAIN, null)) {

@@ -55,6 +55,9 @@ final class MailFailure extends Exception {
    */
   private static final Pattern CODE = Pattern.compile("^\\[([A-Za-z-]+)[ \\]]");
 
+  /** An SMTP reply that says "not now" (4xx, as 454 at a sign-in), not "no" (5xx). */
+  private static final Pattern SMTP_TEMPORARY = Pattern.compile("^4[0-9]{2}(?![0-9])");
+
   private static final Set<String> NOT_NOW_CODES =
       Set.of("UNAVAILABLE", "INUSE", "LIMIT", "SERVERBUG");
 
@@ -91,6 +94,11 @@ final class MailFailure extends Exception {
     for (Throwable t = e; t != null && seen.add(t); t = next(t)) {
       if (t instanceof AuthenticationFailedException) {
         String m = clean(t.getMessage());
+        if (SMTP_TEMPORARY.matcher(m).find()) {
+          kind = Kind.NOT_NOW;
+          words = server + " could not check the sign-in for now, so try again later: " + m;
+          break;
+        }
         Kind said = byCode(m);
         if (said == Kind.NOT_NOW || said == Kind.REFUSED) {
           kind = said;

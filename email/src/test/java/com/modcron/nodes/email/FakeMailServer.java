@@ -128,6 +128,8 @@ final class FakeMailServer implements AutoCloseable {
   volatile int messages = 42;
   /** The answer to every IMAP LOGIN, without its tag; null for the usual one. */
   volatile String loginAnswer;
+  /** The answer to every SMTP sign-in; null for the usual one. */
+  volatile String authAnswer;
   /** Whether the folder is there, for LIST. */
   volatile boolean folderIsThere = true;
   /** The answer to every IMAP SELECT, without its tag. */
@@ -335,6 +337,9 @@ final class FakeMailServer implements AutoCloseable {
   }
 
   private String signedIn(boolean ok, String refusal) {
+    if (authAnswer != null) {
+      return authAnswer;
+    }
     if (ok && !refuseSignIn) {
       return "235 2.7.0 signed in";
     }
