@@ -570,6 +570,33 @@ class MailInTest {
   }
 
   @Test
+  void aMailReadByItsHeaderOnlyIsFollowedByAShortIdleToo() throws Exception {
+    Mailbox.idleWindow = Duration.ofMinutes(30);
+    try (Cutter cut = new Cutter(t.imapPort);
+        NodeHarness h = Rounds.started(behind(cut).config(TestMail.in("largestEmailMib", 1)))) {
+      cut.unannounced(true);
+      t.deliver(TestMail.ADA, TestMail.big(TestMail.ADA, "too big", 3 * 512 * 1024));
+      Rounds.out(h, 1);
+      t.deliver(TestMail.ADA, 1, "after it");
+      Rounds.out(h, 2);
+      assertThat(subjects(h)).containsExactly("too big", "after it 0");
+    }
+  }
+
+  /** A short IDLE every time would renew many times as often as the read me says. */
+  @Test
+  void onlyTheFirstIdleIsAShortOne() throws Exception {
+    Mailbox.idleWindow = Duration.ofMinutes(30);
+    Mailbox.firstIdleWindow = Duration.ofSeconds(1);
+    try (Cutter cut = new Cutter(t.imapPort);
+        NodeHarness h = Rounds.started(behind(cut))) {
+      Rounds.until(() -> cut.idles.get() >= 2);
+      Rounds.pause(4_000); // several short windows: none of them may end an IDLE
+      assertThat(cut.idles.get()).isEqualTo(2);
+    }
+  }
+
+  @Test
   void renewingTheIdleReadsNoMailTwice() throws Exception {
     Mailbox.idleWindow = Duration.ofMillis(200);
     try (Cutter cut = new Cutter(t.imapPort);
