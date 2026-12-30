@@ -15,6 +15,7 @@ import com.modcron.node.NodeError;
 import com.modcron.node.NodeHost;
 import com.modcron.node.NodeType;
 import com.modcron.node.Outputs;
+import com.modcron.node.Overloaded;
 import com.modcron.node.Problem;
 import com.modcron.node.ProcessNode;
 import java.nio.charset.StandardCharsets;
@@ -416,6 +417,26 @@ public class Telegram implements ProcessNode<Telegram.Config> {
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
+    // before the service is asked for or any field is read: whatever has changed since, those parts have been sent
+    SentSoFar.refuseIfCut(host, in);
+    boolean saidByTheMessage = false;
+    try {
+      Outputs out = withTheBot(in, host);
+      saidByTheMessage = true;
+      return out;
+    } catch (NodeError | Overloaded e) {
+      saidByTheMessage = true;
+      SentSoFar.forget(host, in); // the message leaves by the error output, in words of its own
+      throw e;
+    } finally {
+      if (!saidByTheMessage) {
+        SentSoFar.log(host, in);
+      }
+    }
+    // anything else thrown (the engine ending a wait, a crash it may retry) keeps what was sent
+  }
+
+  private Outputs withTheBot(Message in, NodeHost<Config> host) throws Exception {
     Config c = host.config();
     String op = Support.blank(c.operation()) ? SEND_MESSAGE : c.operation();
     // A bot token changed on the running service (a secret: no deploy, so no restart) is used
@@ -514,7 +535,13 @@ public class Telegram implements ProcessNode<Telegram.Config> {
       return Support.write(in, c.resultPath(), a.write("sendMessage", bodies.getFirst()));
     }
     ArrayNode results = Support.F.arrayNode();
+    int end = 0; // of the parts sent, in the whole text
     for (int i = 0; i < bodies.size(); i++) {
+      int start = text.indexOf(parts.get(i), end); // past the space or line break the cut let go
+      if (i > 0) {
+        SentSoFar.keep(host, in, i, bodies.size(), start);
+      }
+      end = start + parts.get(i).length();
       try {
         results.add(a.write("sendMessage", bodies.get(i)));
       } catch (NodeError e) {
@@ -527,6 +554,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
             e);
       }
     }
+    SentSoFar.forget(host, in);
     return Support.write(in, c.resultPath(), results);
   }
 
