@@ -15,7 +15,7 @@
 
   <properties>
     <!-- The plugin kit commit shaded into the jar: the jar's manifest names it. -->
-    <modcron.kit.commit>9c0c1a840aaa19de5e2975f31869c77edd9be013</modcron.kit.commit>
+    <modcron.kit.commit>c09b770718ad8e4333a8979d55b036589e8d5095</modcron.kit.commit>
   </properties>
 
   <dependencies>

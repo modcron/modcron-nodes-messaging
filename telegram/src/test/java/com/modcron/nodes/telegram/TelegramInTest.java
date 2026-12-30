@@ -214,7 +214,32 @@ class TelegramInTest {
       assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getMe")).hasSize(5);
       assertThat(h.alarm().text()).contains("Telegram refused the sign-in 5 times");
       // the engine cuts a long alarm at its end: what to do must come before the cut
-      assertThat(h.alarm().text().indexOf("reset the node")).isBetween(0, 180);
+      assertThat(h.alarm().text().indexOf("Correct the bot token in Settings")).isBetween(0, 120);
+    }
+  }
+
+  // guards a stopped trigger that stays stopped after the token was put right, or tries the old one again
+  @Test
+  void aCorrectedTokenIsTriedByItselfAndTheRefusedOneNoMore() {
+    String corrected = "123456789:AAFcorrectedTokenNotReal-9876543210_qrs";
+    String bot2 = "/bot" + corrected;
+    t.fake.override(
+        "GET", FakeTelegram.BOT + "/getMe", s -> FakeTelegram.error(401, "Unauthorized"));
+    t.fake.on("GET", bot2 + "/getMe", s -> FakeTelegram.ok(FakeTelegram.me()));
+    t.fake.on("GET", bot2 + "/getUpdates", t::getUpdates);
+    t.message(111, "waiting");
+    NodeHarness.Builder b = t.in(Map.of());
+    try (NodeHarness h = Rounds.started(b)) {
+      for (int n = 0; n < 20; n++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getMe")).hasSize(5);
+      b.service("bot", new TelegramBot(corrected, t.base()));
+      Rounds.advance(h, TelegramIn.RETRY_STEP);
+      Rounds.until(() -> h.received("out").size() == 1);
+      Rounds.quiet();
+      assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getMe")).hasSize(5);
+      assertThat(h.alarm()).isNull();
     }
   }
 

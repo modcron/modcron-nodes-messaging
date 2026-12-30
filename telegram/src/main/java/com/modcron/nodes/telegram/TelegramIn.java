@@ -58,9 +58,11 @@ import tools.jackson.databind.node.ObjectNode;
             + " trigger keeps trying and goes on by itself once the cause is gone. It waits"
             + " longer after each failure: at most 1 minute when Telegram cannot be reached, 5"
             + " minutes when a change is needed, 15 minutes when Telegram answers that it cannot"
-            + " serve now. Only a refused bot token (401) ends the"
-            + " polling: after 5 tries in a row the node stops polling and its alarm stays, so that a"
-            + " refused token is not tried for ever; reset the node once the token is right. Triggered by hand, it looks at once, without waiting at"
+            + " serve now. Only a refused bot token (401) can end the"
+            + " polling: the trigger tries 5 times, spread over a little more than 8 minutes, then"
+            + " stops and its alarm stays. Correct the bot token under Settings › Services and it"
+            + " goes on by itself, with no reset; if the token was right all along, reset the node."
+            + " Triggered by hand, it looks at once, without waiting at"
             + " Telegram; if it was waiting there, that wait ends (nothing is lost or sent twice),"
             + " and if updates were coming in, it lets them be sent first."
             + Help.NOT_TRIED)
@@ -182,6 +184,17 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
   @Override
   protected String serviceName(Config c) {
     return BotApi.SERVICE;
+  }
+
+  /** The service as it is now, which is what the next poll signs in with. */
+  @Override
+  protected Record signsInWith(TriggerHost<Config> host) throws Exception {
+    return BotApi.settings(host, host.config().bot());
+  }
+
+  @Override
+  protected String credentialName(Config c) {
+    return "bot token";
   }
 
   @Override

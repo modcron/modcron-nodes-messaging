@@ -141,7 +141,7 @@ class TelegramTest {
       h.send(FROM_TELEGRAM_IN);
       assertThat(h.nextError().error().what())
           .isEqualTo("Telegram answered 429: Too Many Requests: retry after 300; it asked us to"
-              + " wait 5 min, longer than a call waits (60 s)");
+              + " wait 5 minutes, longer than a call waits (60 seconds)");
       assertThat(sends()).hasSize(1);
     }
   }
