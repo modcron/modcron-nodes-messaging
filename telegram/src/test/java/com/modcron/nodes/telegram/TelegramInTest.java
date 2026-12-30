@@ -235,6 +235,19 @@ class TelegramInTest {
     }
   }
 
+  // guards an answer with no stop of its own since the kit dropped its default one
+  @Test
+  void anAnswerOverTenMegabytesIsRefusedInWords() {
+    t.fake.override(
+        "GET",
+        FakeTelegram.BOT + "/getUpdates",
+        s -> Answer.status(
+            200, "{\"ok\":true,\"result\":[],\"pad\":\"" + "x".repeat(11 * 1024 * 1024) + "\"}"));
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      assertThat(h.awaitAlarm().text()).contains("10 MB");
+    }
+  }
+
   @Test
   void aRefusedTokenRaisesTheSignInAlarmAtOnce() {
     t.fake.override(

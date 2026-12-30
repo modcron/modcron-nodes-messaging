@@ -41,6 +41,10 @@ final class BotApi implements AutoCloseable {
 
   static final JsonMapper JSON = JsonMapper.builder().build();
 
+  /** The most bytes of an answer that is not a file. */
+  @SuppressWarnings("deprecation") // the kit's former default, which the released node had
+  private static final long ANSWER_CAP = KitHttp.DEFAULT_ANSWER_CAP;
+
   private final KitHttp http;
   private final TelegramBot settings; // what it was made from: the token and the Bot API server
   private final String bot; // "/bot<token>"
@@ -275,6 +279,8 @@ final class BotApi implements AutoCloseable {
     kit.service(SERVICE)
         .secret(token)
         .attachmentCap(attachmentCap)
+        // an answer that is not a file stops here; the kit has no stop of its own
+        .answerCap(ANSWER_CAP)
         .maxTries(tries)
         .retryAfterFrom(BotApi::retryAfter)
         .errorWords(BotApi::words);
