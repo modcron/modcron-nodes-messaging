@@ -86,11 +86,11 @@ final class BotApi implements AutoCloseable {
    */
   static TelegramBot settings(NodeHost<?> host, String service) throws NodeError {
     if (service == null || service.isBlank()) {
-      throw new NodeError("Choose a Telegram bot service");
+      throw new MustChange("Choose a Telegram bot service");
     }
     TelegramBot b = host.service(service, TelegramBot.class);
     if (b == null) {
-      throw new NodeError("There is no Telegram bot service named '" + service + "'");
+      throw new MustChange("There is no Telegram bot service named '" + service + "'");
     }
     return b;
   }
@@ -259,7 +259,7 @@ final class BotApi implements AutoCloseable {
     }
     if (!TOKEN.matcher(token).matches()) {
       // never the token itself, nor a part of it
-      throw new NodeError(
+      throw new MustChange(
           "The bot token of the Telegram bot service '"
               + service
               + "' is not one @BotFather gives (the bot's number, a colon, then 20 or more"
@@ -269,7 +269,7 @@ final class BotApi implements AutoCloseable {
     try {
       kit = KitHttp.of(host, b.server());
     } catch (IllegalArgumentException e) {
-      throw new NodeError(
+      throw new MustChange(
           "The Bot API server of the Telegram bot service '" + service + "': " + Why.of(e));
     }
     kit.service(SERVICE)

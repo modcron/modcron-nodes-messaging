@@ -13,6 +13,11 @@
   <name>Modcron Telegram nodes</name>
   <description>Telegram bot nodes for Modcron: Telegram In (long polling, no public address needed) and Telegram (send, edit, delete, answer button presses, get files and chats).</description>
 
+  <properties>
+    <!-- The plugin kit commit shaded into the jar: the jar's manifest names it. -->
+    <modcron.kit.commit>9c0c1a840aaa19de5e2975f31869c77edd9be013</modcron.kit.commit>
+  </properties>
+
   <dependencies>
     <!-- Compiled against the Node API only; the server provides it and Jackson at run time. -->
     <dependency>
@@ -87,6 +92,7 @@
               <Modcron-Plugin-Name>${project.name}</Modcron-Plugin-Name>
               <Modcron-Plugin-Version>${project.version}</Modcron-Plugin-Version>
               <Modcron-Plugin-Repository>modcron/modcron-nodes-messaging</Modcron-Plugin-Repository>
+              <Modcron-Kit>${modcron.kit.commit}</Modcron-Kit>
             </manifestEntries>
           </archive>
         </configuration>

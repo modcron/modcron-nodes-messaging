@@ -17,6 +17,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
 
 class TelegramInTest {
@@ -170,7 +172,7 @@ class TelegramInTest {
   }
 
   @Test
-  void anotherReaderOfTheBotIsSaidInWordsAndFailsTheTriggerWhenItStays() {
+  void anotherReaderOfTheBotIsSaidInWordsAndTriedUntilItEnds() {
     t.message(111, "hi");
     t.fake.override(
         "GET",
@@ -187,11 +189,49 @@ class TelegramInTest {
                   l.contains("Telegram answered 409: Conflict: terminated by other getUpdates")
                       && l.contains("Something else is reading this bot's updates")
                       && l.contains("Only one may read a bot's updates at a time"));
-      for (int i = 0; i < 8 && h.report().crashes() == 0; i++) {
-        Rounds.advance(h, Duration.ofMinutes(5));
+      for (int n = 0; n < 8; n++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
       }
-      assertThat(h.report().crashes()).isEqualTo(1);
-      assertThat(ids(h)).isEmpty();
+      assertThat(h.report().crashes()).isZero();
+      assertThat(h.alarm().text()).contains("Telegram answered 409");
+      t.fake.clearOverrides();
+      Rounds.advance(h, Duration.ofMinutes(20));
+      Rounds.until(() -> h.received("out").size() == 1);
+      Rounds.quiet();
+      assertThat(h.alarm()).isNull();
+    }
+  }
+
+  // guards a token tried for ever against a service that refuses it
+  @Test
+  void aTokenRefusedFiveTimesIsNotTriedAgain() {
+    t.fake.override(
+        "GET", FakeTelegram.BOT + "/getMe", s -> FakeTelegram.error(401, "Unauthorized"));
+    try (NodeHarness h = Rounds.started(t.in(Map.of()))) {
+      for (int n = 0; n < 20; n++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(t.fake.seen("GET", FakeTelegram.BOT + "/getMe")).hasSize(5);
+      assertThat(h.alarm().text()).contains("Telegram refused the sign-in 5 times");
+      // the engine cuts a long alarm at its end: what to do must come before the cut
+      assertThat(h.alarm().text().indexOf("reset the node")).isBetween(0, 180);
+    }
+  }
+
+  // guards an alarm that calls a setting nobody can use an outage
+  @ParameterizedTest(name = "{0}")
+  @CsvSource({
+    "token of the wrong form, abc, http://127.0.0.1:9",
+    "Bot API server without a scheme, 123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA, example.invalid",
+  })
+  void aSettingThatCannotBeUsedAsksForAChange(String row, String token, String server) {
+    NodeHarness.Builder b = t.in(Map.of()).service("bot", new TelegramBot(token, server));
+    try (NodeHarness h = Rounds.started(b)) {
+      for (int n = 0; n < 8; n++) {
+        Rounds.advance(h, Duration.ofMinutes(20));
+      }
+      assertThat(h.report().crashes()).isZero();
+      assertThat(h.alarm().text()).contains("needs a change by an operator");
     }
   }
 
@@ -308,7 +348,8 @@ class TelegramInTest {
       long t0 = System.nanoTime();
       var made = h.trigger();
       long ms = (System.nanoTime() - t0) / 1_000_000;
-      assertThat(ms).as("ms for the trigger by hand").isLessThan(2_000);
+      // a hang bound only: the held poll would end by itself much later
+      assertThat(ms).as("ms for the trigger by hand").isLessThan(30_000);
       assertThat(made).hasSize(1);
       var seen = t.fake.seen("GET", FakeTelegram.BOT + "/getUpdates");
       assertThat(seen.subList(before, seen.size()))

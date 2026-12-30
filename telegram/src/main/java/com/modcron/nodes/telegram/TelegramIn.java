@@ -54,8 +54,13 @@ import tools.jackson.databind.node.ObjectNode;
             + " and nobody has read yet. Only one Telegram In (or other program)"
             + " may read a bot's updates at a time: a second one makes Telegram answer 409, which"
             + " the node log says in words. A trigger has no error output: trouble reaching"
-            + " Telegram raises the node's alarm, and a refused bot token (401) fails the trigger"
-            + " after 5 polls in a row. Triggered by hand, it looks at once, without waiting at"
+            + " Telegram, or a setting that needs a change, raises the node's alarm, and the"
+            + " trigger keeps trying and goes on by itself once the cause is gone. It waits"
+            + " longer after each failure: at most 1 minute when Telegram cannot be reached, 5"
+            + " minutes when a change is needed, 15 minutes when Telegram answers that it cannot"
+            + " serve now. Only a refused bot token (401) stops it, after 5 tries in a row, so"
+            + " that a refused token is not tried for ever: reset the node once the token is"
+            + " right. Triggered by hand, it looks at once, without waiting at"
             + " Telegram; if it was waiting there, that wait ends (nothing is lost or sent twice),"
             + " and if updates were coming in, it lets them be sent first."
             + Help.NOT_TRIED)
@@ -184,8 +189,8 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
     client = new BotApi.Client(host.config().bot(), waits(), limit(host.config()));
     try {
       client.startWith(BotApi.of(host, host.config().bot(), waits(), limit(host.config())));
-    } catch (NotSetUp waiting) {
-      // not set up yet is no failure: the first poll says so in the node's status and waits
+    } catch (NotSetUp | MustChange waiting) {
+      // neither may fail the start: the first poll says it, in the status or the alarm, and waits
     }
   }
 
@@ -222,6 +227,11 @@ public class TelegramIn extends PollingTrigger<TelegramIn.Config> {
   /** The bot a place belongs to, or null for a place 0.1.0 saved (whichever bot it has now). */
   static String botOf(JsonNode place) {
     return place.isObject() ? place.path("bot").asString("") : null;
+  }
+
+  @Override
+  protected Trouble trouble(Throwable e) {
+    return e instanceof MustChange ? Trouble.OPERATOR_MUST_CHANGE : super.trouble(e);
   }
 
   @Override
