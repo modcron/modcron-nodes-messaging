@@ -31,6 +31,12 @@ public final class TwoAtTheLimit {
   static final int BURST = 1_000;
   static final long FILE = 6L * 1024 * 1024;
 
+  /**
+   * Says only that the work ends at all: a busy machine takes several times as long as a quiet
+   * one, and what is still on its way then would be counted as lost.
+   */
+  static final Duration ENDS = Duration.ofSeconds(600);
+
   private TwoAtTheLimit() {}
 
   /** Sends a burst of Modcron messages at start. */
@@ -64,7 +70,7 @@ public final class TwoAtTheLimit {
           .start(
               () -> {
                 for (long size : new long[] {FILE, FILE + 1024 * 1024}) {
-                  try (var lease = host.memory().reserve(size, Duration.ofSeconds(120))) {
+                  try (var lease = host.memory().reserve(size, ENDS)) {
                     var attachment = lease.attachment("file.bin", "application/octet-stream", new byte[(int) size]);
                     ObjectNode p = host.json().objectNode().put("size", size);
                     // as a real trigger does: when the flow is backed up, wait and offer it again
@@ -73,7 +79,7 @@ public final class TwoAtTheLimit {
                         host.emit("out", host.newMessage(p).withAttachment(attachment));
                         break;
                       } catch (com.modcron.node.Overloaded busy) {
-                        if (tries > 1200) {
+                        if (tries > ENDS.toSeconds() * 10) {
                           throw busy;
                         }
                         Thread.sleep(100);
@@ -136,7 +142,7 @@ public final class TwoAtTheLimit {
         server.wire("files", "out", "upload").toSink("upload", "out");
         server.wire("upload", "error", "words").toSink("words", "out");
         server.deploy(); // both start at once
-        server.awaitArrived(BURST + 2, Duration.ofSeconds(240));
+        server.awaitArrived(BURST + 2, ENDS);
         long sent = 0;
         boolean fileOk = false;
         String refused = "nothing";

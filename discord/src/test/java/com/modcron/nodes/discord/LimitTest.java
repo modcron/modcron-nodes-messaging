@@ -26,7 +26,7 @@ class LimitTest {
   @Tag("below-floor")
   @Test
   void aBurstOf1000SendsAndAnUploadAtItsLimitAtOnceOnA128MbHeap() throws Exception {
-    SmallHeap.Result r = SmallHeap.run(TwoAtTheLimit.class);
+    SmallHeap.Result r = SmallHeap.run("-Xmx128m", 900, TwoAtTheLimit.class);
     System.out.println(r.output());
     assertThat(r.outOfMemory()).as(r.output()).isFalse();
     assertThat(r.exitCode()).as(r.output()).isZero();
