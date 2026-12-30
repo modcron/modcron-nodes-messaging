@@ -55,12 +55,22 @@ final class Rounds {
 
   /** Waits until this many Modcron messages have left output out. */
   static void out(NodeHarness h, int n) {
-    until(() -> h.received("out").size() >= n);
+    try {
+      until(() -> h.received("out").size() >= n);
+    } catch (AssertionError e) {
+      throw new AssertionError(
+          e.getMessage() + "; got " + h.received("out").size() + " of " + n + "; alarms: " + h.alarmHistory()
+              + "; log: " + h.log(),
+          e);
+    }
   }
 
-  /** Waits, in real time, until done; a bound that only says it ends, wide enough for a busy host. */
+  /**
+   * Waits, in real time, until done; a bound that only says it ends. It is longer than {@link
+   * Mailbox#IDLE_WINDOW}: a mail the test server does not announce is found at the next renewal.
+   */
   static void until(BooleanSupplier done) {
-    until(done, Duration.ofSeconds(60));
+    until(done, Duration.ofSeconds(90));
   }
 
   static void until(BooleanSupplier done, Duration limit) {
