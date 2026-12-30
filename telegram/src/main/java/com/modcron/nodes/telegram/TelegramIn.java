@@ -59,7 +59,7 @@ import tools.jackson.databind.node.ObjectNode;
             + " longer after each failure: at most 1 minute when Telegram cannot be reached, 5"
             + " minutes when a change is needed, 15 minutes when Telegram answers that it cannot"
             + " serve now. Only a refused bot token (401) can end the"
-            + " polling: the trigger tries 5 times, spread over a little more than 8 minutes, then"
+            + " polling: the trigger tries 5 times, spread over almost 9 minutes, then"
             + " ends its polling and its alarm stays. Correct the bot token under Settings › Services and it"
             + " goes on by itself, with no reset; if the token was right all along, reset the node."
             + " Triggered by hand, it looks at once, without waiting at"
