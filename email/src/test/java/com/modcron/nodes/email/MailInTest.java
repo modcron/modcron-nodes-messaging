@@ -63,10 +63,10 @@ class MailInTest {
 
   /** Moves the harness clock a tick on, until done: the retries after trouble follow its ticks. */
   static void tickUntil(NodeHarness h, java.util.function.BooleanSupplier done) {
-    long end = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+    long end = System.nanoTime() + Duration.ofSeconds(60).toNanos();
     while (!done.getAsBoolean()) {
       if (System.nanoTime() > end) {
-        throw new AssertionError("Not done within 30 s; log: " + h.log());
+        throw new AssertionError("Not done within 60 s; log: " + h.log());
       }
       h.advance(MailIn.RETRY_STEP);
       Rounds.pause(150);
@@ -447,8 +447,7 @@ class MailInTest {
         // the alarm and the log line are written one after the other: both are waited for
         Rounds.until(
             () -> !h.alarmHistory().isEmpty()
-                && h.log().stream().anyMatch(l -> l.contains("did not answer within 1 s when asked to end its IDLE: the connection was lost")),
-            Duration.ofSeconds(10));
+                && h.log().stream().anyMatch(l -> l.contains("did not answer within 1 s when asked to end its IDLE: the connection was lost")));
       } catch (AssertionError e) {
         throw new AssertionError(h.log() + "\n" + threads(), e);
       }

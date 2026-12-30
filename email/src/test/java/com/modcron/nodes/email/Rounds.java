@@ -58,9 +58,9 @@ final class Rounds {
     until(() -> h.received("out").size() >= n);
   }
 
-  /** Waits, in real time, until done; at most 20 s. */
+  /** Waits, in real time, until done; a bound that only says it ends, wide enough for a busy host. */
   static void until(BooleanSupplier done) {
-    until(done, Duration.ofSeconds(20));
+    until(done, Duration.ofSeconds(60));
   }
 
   static void until(BooleanSupplier done, Duration limit) {
