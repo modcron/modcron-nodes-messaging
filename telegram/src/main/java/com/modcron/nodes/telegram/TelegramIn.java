@@ -58,9 +58,9 @@ import tools.jackson.databind.node.ObjectNode;
             + " trigger keeps trying and goes on by itself once the cause is gone. It waits"
             + " longer after each failure: at most 1 minute when Telegram cannot be reached, 5"
             + " minutes when a change is needed, 15 minutes when Telegram answers that it cannot"
-            + " serve now. Only a refused bot token (401) stops it, after 5 tries in a row, so"
-            + " that a refused token is not tried for ever: reset the node once the token is"
-            + " right. Triggered by hand, it looks at once, without waiting at"
+            + " serve now. Only a refused bot token (401) ends the"
+            + " polling: after 5 tries in a row the node stops polling and its alarm stays, so that a"
+            + " refused token is not tried for ever; reset the node once the token is right. Triggered by hand, it looks at once, without waiting at"
             + " Telegram; if it was waiting there, that wait ends (nothing is lost or sent twice),"
             + " and if updates were coming in, it lets them be sent first."
             + Help.NOT_TRIED)
