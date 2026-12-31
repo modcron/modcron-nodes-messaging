@@ -304,8 +304,8 @@ class StoppedBetweenPartsTest {
     assertThat(err.error().what())
         .isEqualTo(
             "The node was stopped or changed, or it crashed, while it sent the text in parts: 2 of 3 parts were"
-                + " sent. Part 3 was not sent, and nothing was sent again. If the server was killed or the node"
-                + " crashed, more may have been sent than counted: look at the chat first. To complete it, send"
+                + " sent. Part 3 was not sent, and nothing was sent again. If the server ended without a stop or the"
+                + " node crashed, more may have been sent than counted: look at the chat first. To complete it, send"
                 + " only the rest of the text, after its first 8,190 characters");
     assertThat(rest).isEqualTo(8190);
     assertThat(sends()).as("nothing was sent again").isEqualTo(3);

@@ -22,8 +22,8 @@ import tools.jackson.databind.node.ObjectNode;
  * <p>Kept by message id. A message has a new id each time it is delivered to a node, so what is
  * found here always belongs to the same delivery: a message sent again on purpose finds nothing.
  *
- * <p>After a stop, a deploy or a plugin update the count is exact. After a killed server or a crash
- * it can be too low: it holds what was done before the request under way, and context is saved only
+ * <p>After a stop, a deploy or a plugin update the count is exact. After a server that ended without a
+ * stop, or a crash, it can be too low: it holds what was done before the request under way, and context is saved only
  * from time to time.
  */
 final class SentSoFar {
@@ -53,7 +53,7 @@ final class SentSoFar {
                 ? ". Part " + total + " was not sent"
                 : ". Parts " + (done + 1) + (total - done == 2 ? " and " : " to ") + total + " were not sent")
             // the check comes before the instruction: whoever stops reading there must have seen it
-            + ", and nothing was sent again. If the server was killed or the node crashed, more may have been"
+            + ", and nothing was sent again. If the server ended without a stop or the node crashed, more may have been"
             + " sent than counted: look at the chat first. To complete it, send only the rest of the text, after"
             + " its first "
             + String.format(Locale.US, "%,d", kept.path("chars").asInt())

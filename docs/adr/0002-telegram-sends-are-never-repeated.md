@@ -17,6 +17,6 @@ the error output). A long text split into parts says how many parts were sent wh
 sent and where the next one begins: a server stop, a deploy or a plugin update that falls in a wait there (a 429, a
 connection that was not made) puts the message back into the inbox, and the node, handling it again, refuses it in words
 instead of sending the first parts a second time. Rejected: going on with the rest, as the result would need every earlier
-answer kept in the context. This does not hold for a server that is killed before it saved the context, or for a context that
-is full: the parts may then be sent again. After a killed server or a crash the count kept can be too low, as it holds what was
+answer kept in the context. This does not hold for a server that ends without a stop before it saved the context, or for a context that
+is full: the parts may then be sent again. After a server that ended without a stop, or a crash, the count kept can be too low, as it holds what was
 done before the request under way and context is saved only from time to time: the error says to look at the chat first.
