@@ -20,7 +20,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Two flows at once in one engine, two accounts each with a Mail In, and Send Email sending to
  * both at the same time: each Mail In must emit exactly the mail sent to its own account, once,
  * and every send end in a result or a refusal in words. Run in this JVM by {@link TwoFlowsTest},
- * and by {@link LimitTest} in a JVM of its own at 128 MB, the smallest server, with large mails
+ * and by {@link LimitTest} in a JVM of its own at 128 MB, a small server, with large mails
  * (two read at once need more working memory than such a server has: one waits, in words) and one
  * mail larger than such a server can read (its header only, in words). The test mail server runs
  * in the calling JVM; its ports are the arguments.

@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The limit test's work for Discord In, run by {@link LimitTest} in a JVM of its own at 128 MB, the
- * smallest server (working memory as a server sizes it): 1,000 signed interactions, 8 at a time,
+ * The limit test's work for Discord In, run by {@link LimitTest} in a JVM of its own at 128 MB, a
+ * small server (working memory as a server sizes it): 1,000 signed interactions, 8 at a time,
  * each with 20 KiB of options, sent to the endpoint. Each must be answered (thinking, or 503 in
  * words when the flow is backed up), never an exit; and each one answered thinking must arrive in
  * the flow once. Exits 0 when every answer was one of those and the count of the answered ones

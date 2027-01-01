@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: harnesses with the shares of such a server ({@code smallestServer()}), two of each kind at
  * once: Twilio Send with a 1600-character Body of four-byte characters and 10 media URLs of 2000
  * characters; Twilio Check Signature with a form of the largest size it reads, signed; and Twilio

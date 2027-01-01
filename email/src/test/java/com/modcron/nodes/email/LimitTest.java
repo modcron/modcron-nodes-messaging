@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limit test: on the smallest server (a 128 MB heap, working memory as a server sizes it), two
+ * The limit test: on a small server (a 128 MB heap, working memory as a server sizes it), two
  * flows at once: Send Email sending 200 small mails and two with a 6 MiB attachment to two
  * accounts, two Mail In nodes reading them (the two large ones at once need more working memory
  * than the server has: one waits, in words), and a 12 MiB mail no such server can read (its header

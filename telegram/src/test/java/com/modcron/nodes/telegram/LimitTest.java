@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * The limit test: on the smallest server (a 128 MB heap, working memory as a server sizes it), two
+ * The limit test: on a small server (a 128 MB heap, working memory as a server sizes it), two
  * at once, Telegram In with a burst of 1,000 updates and get file at its limit, end in a result or
  * a refusal in words, never an exit; and get file, waiting for its memory alone, gets the file.
  */

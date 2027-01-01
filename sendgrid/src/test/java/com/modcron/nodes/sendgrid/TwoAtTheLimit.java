@@ -7,7 +7,7 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: two harnesses with the shares of such a server ({@code smallestServer()}), at once, each
  * sending an email with a 16 MiB attachment that is streamed from the attachment into the request,
  * and then one over Largest email, refused in words. Each must end in a result or a refusal in words,

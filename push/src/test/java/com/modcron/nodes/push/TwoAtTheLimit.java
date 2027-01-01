@@ -7,7 +7,7 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: two harnesses with the shares of such a server ({@code smallestServer()}), at once, one
  * pushing a 14 MiB file through ntfy (streamed from the attachment into the request) and one a 4 MiB
  * image through Pushover, then a file over Largest attachment, refused in words. Each must end in a

@@ -18,11 +18,11 @@ import java.util.Map;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: in a real engine with working memory as a server sizes it ({@link SmallServer}), two
  * at once: Discord sending a burst of 1,000 Discord messages (each a full text and five embeds),
- * and Discord uploading a file of its default largest size (6 MiB: the most that goes through the
- * smallest server beside the burst; 8 MiB is refused by the server in words) while another file, a
+ * and Discord uploading a file of its default largest size (6 MiB: the most that goes through a
+ * small server beside the burst; 8 MiB is refused by the server in words) while another file, a
  * MiB over it, is refused. Each must end in a result or a refusal in words, never an exit. Prints what
  * arrived; exits 0 when every send of the burst was made once, the file went up whole, and the
  * larger one was refused in words; 1 otherwise.

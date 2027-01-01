@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import tools.jackson.databind.JsonNode;
 
 /**
- * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, the smallest
+ * The limit test's work, run by {@link LimitTest} in a JVM of its own at 128 MB, a small
  * server: two harnesses with the shares of such a server ({@code smallestServer()}), at once:
  * Slack In taking a burst of 1,000 signed events from 8 callers, and Slack Send uploading a 12 MiB
  * file (streamed from its attachment) and then posting. Each must end in a result or a refusal in
@@ -105,7 +105,7 @@ public final class TwoAtTheLimit {
         System.out.println("Upload: " + uploaded + "; Slack's stand-in received " + bytesSeen + " bytes of " + FILE);
         boolean eventsOk = taken.size() == EVENTS && total == EVENTS && arrived.size() == EVENTS;
         boolean fileOk = out != null && bytesSeen == FILE;
-        // a refusal in words is also an acceptable end for the upload on the smallest server, never silence
+        // a refusal in words is also an acceptable end for the upload on a small server, never silence
         boolean fileWords = out == null && refusal != null && !refusal.isBlank();
         ok = eventsOk && (fileOk || fileWords);
       }
