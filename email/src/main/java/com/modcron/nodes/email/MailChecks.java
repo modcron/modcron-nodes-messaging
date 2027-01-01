@@ -33,7 +33,7 @@ final class MailChecks {
   /** The most lines of one multi-line answer read. */
   static final int MAX_REPLY_LINES = 100;
 
-  // ---------------------------------------------------------------- SMTP
+  // SMTP
 
   static Outcome smtp(
       EmailAccount.Server server,
@@ -192,7 +192,7 @@ final class MailChecks {
     throw new java.net.ProtocolException("an answer of too many lines");
   }
 
-  // ---------------------------------------------------------------- IMAP
+  // IMAP
 
   static Outcome imap(
       EmailAccount.Server server,
@@ -337,7 +337,7 @@ final class MailChecks {
     return line.startsWith("* ") ? line.substring(2) : line;
   }
 
-  // ---------------------------------------------------------------- failures and words
+  // failures and words
 
   private static Outcome fail(String words) {
     return new Outcome(false, words);

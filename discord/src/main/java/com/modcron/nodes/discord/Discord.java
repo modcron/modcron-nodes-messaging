@@ -461,7 +461,7 @@ public class Discord implements ProcessNode<Discord.Config> {
     return id;
   }
 
-  // ---------------------------------------------------------------- what to send
+  // what to send
 
   /** What one send or edit is made of. */
   private static final class Plan {
@@ -582,7 +582,7 @@ public class Discord implements ProcessNode<Discord.Config> {
     return m;
   }
 
-  // ---------------------------------------------------------------- validation
+  // validation
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {

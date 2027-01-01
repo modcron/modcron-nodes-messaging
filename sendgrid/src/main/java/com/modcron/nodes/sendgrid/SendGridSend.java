@@ -264,7 +264,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
     }
   }
 
-  // ---------------------------------------------------------------- the config
+  // the config
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -389,7 +389,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
     return Math.max(1, Math.min(MOST_MIB, mib)) * Support.MIB;
   }
 
-  // ---------------------------------------------------------------- a message
+  // a message
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
@@ -492,7 +492,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
         .build();
   }
 
-  // ---------------------------------------------------------------- the email
+  // the email
 
   /** The email from the config and the Modcron message, checked; nothing is sent here. */
   static Mail mail(Message in, Config c, SendGridAccount account, Instant now) throws NodeError {
@@ -689,7 +689,7 @@ public class SendGridSend implements ProcessNode<SendGridSend.Config> {
     return out;
   }
 
-  // ---------------------------------------------------------------- sending
+  // sending
 
   /** What a lost or unreadable answer means once the email may have reached SendGrid. */
   static final String MAY_HAVE_BEEN_SENT =

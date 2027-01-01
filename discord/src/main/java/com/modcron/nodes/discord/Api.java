@@ -179,7 +179,7 @@ final class Api implements AutoCloseable {
     return http.scrub(text);
   }
 
-  // ---------------------------------------------------------------- calls
+  // calls
 
   /** The path messages are made at. */
   private String createPath() {
@@ -275,7 +275,7 @@ final class Api implements AutoCloseable {
     return s < 120 ? s + " s" : Math.round(s / 60.0) + " min";
   }
 
-  // ---------------------------------------------------------------- Discord's words
+  // Discord's words
 
   /**
    * Discord's error answer in its own words, for the kit: "Discord answered 404: Unknown Channel

@@ -150,7 +150,7 @@ class PluginJarIT {
     return new String(j.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8);
   }
 
-  // ------------------------------------------------------------------ in an engine
+  // in an engine
 
   @Test
   void itSendsAndReadsMailFromAPluginFolderAndItsOldClassLoaderIsCollectedAfterAnUpgrade() throws Exception {
@@ -284,7 +284,7 @@ class PluginJarIT {
     return (ClassLoader) loader.invoke(p);
   }
 
-  // ------------------------------------------------------------------ a flow's own nodes
+  // a flow's own nodes
 
   /** A trigger the test emits from, found by its key. */
   @NodeType(id = "email-it-start", name = "Start")

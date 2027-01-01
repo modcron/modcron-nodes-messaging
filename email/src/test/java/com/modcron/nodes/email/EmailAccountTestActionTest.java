@@ -115,7 +115,7 @@ class EmailAccountTestActionTest {
     assertThat(m.getAnnotation(ControlAction.class).value()).isEqualTo("test");
   }
 
-  // ---------------------------------------------------------------- both sides
+  // both sides
 
   @Test
   void bothSidesInOneLine() throws Exception {
@@ -199,7 +199,7 @@ class EmailAccountTestActionTest {
     assertThat(EmailAccountActions.TIMEOUT.multipliedBy(2)).isLessThan(Duration.ofSeconds(30));
   }
 
-  // ---------------------------------------------------------------- SMTP
+  // SMTP
 
   @Test
   void smtpPlainWithoutSignIn() throws Exception {
@@ -307,7 +307,7 @@ class EmailAccountTestActionTest {
     assertThat(a).isNotNull();
   }
 
-  // ---------------------------------------------------------------- IMAP
+  // IMAP
 
   @Test
   void imapPlainSignedInWithOneMessage() throws Exception {

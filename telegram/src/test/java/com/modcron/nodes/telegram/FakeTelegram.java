@@ -93,7 +93,7 @@ final class FakeTelegram implements AutoCloseable {
         .header("Retry-After", Integer.toString(seconds));
   }
 
-  // ---------------------------------------------------------------- the update feed
+  // the update feed
 
   /** A text message from a person in a private chat. */
   ObjectNode message(long chatId, String text) {
@@ -200,7 +200,7 @@ final class FakeTelegram implements AutoCloseable {
     fake.close();
   }
 
-  // ---------------------------------------------------------------- harnesses
+  // harnesses
 
   /** Telegram In for tests: its calls do not wait in real time. */
   @NodeType(id = "telegram-in-test", name = "Telegram In", category = "telegram")

@@ -212,7 +212,7 @@ public class TwilioCheckSignature implements ProcessNode<TwilioCheckSignature.Co
     return "'" + Support.cut(url, 60) + "' is not a whole http or https address (such as https://example.com/twilio)";
   }
 
-  // ---------------------------------------------------------------- what Twilio sent
+  // what Twilio sent
 
   /** What Twilio sent, as the node writes it: the usual fields by name, all of them under params. */
   static ObjectNode parsed(Map<String, List<String>> f) {

@@ -235,7 +235,7 @@ public class SlackSend implements ProcessNode<SlackSend.Config> {
     return Outputs.to("out", out);
   }
 
-  // ---------------------------------------------------------------- operations
+  // operations
 
   private Message postMessage(Message in, NodeHost<Config> host, SlackApi a) throws NodeError {
     Config c = host.config();
@@ -385,7 +385,7 @@ public class SlackSend implements ProcessNode<SlackSend.Config> {
     }
   }
 
-  // ---------------------------------------------------------------- fields
+  // fields
 
   private static String channel(Config c, Message in) throws NodeError {
     String ch = Support.required(c.channel(), in, "channel");
@@ -464,7 +464,7 @@ public class SlackSend implements ProcessNode<SlackSend.Config> {
         + "; nothing was sent";
   }
 
-  // ---------------------------------------------------------------- validation
+  // validation
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {

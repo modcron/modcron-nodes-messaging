@@ -59,7 +59,7 @@ class DiscordTest {
     return d.fake.seen("POST", path);
   }
 
-  // ---------------------------------------------------------------- by webhook
+  // by webhook
 
   @Test
   void aWebhookPostsTheTextAndWaitsForTheMessage() {
@@ -183,7 +183,7 @@ class DiscordTest {
     assertThat(posts(FakeDiscord.HOOK)).isEmpty();
   }
 
-  // ---------------------------------------------------------------- by bot
+  // by bot
 
   @Test
   void aBotSendsToTheChannelOfTheInteractionWithItsToken() {
@@ -223,7 +223,7 @@ class DiscordTest {
     }
   }
 
-  // ---------------------------------------------------------------- answering an interaction
+  // answering an interaction
 
   @Test
   void anInteractionIsAnsweredWithItsTokenAndEphemeralIfAsked() {
@@ -259,7 +259,7 @@ class DiscordTest {
     }
   }
 
-  // ---------------------------------------------------------------- edit and delete
+  // edit and delete
 
   @Test
   void aMessageIsEditedAndDeletedByItsId() {
@@ -292,7 +292,7 @@ class DiscordTest {
     }
   }
 
-  // ---------------------------------------------------------------- a file
+  // a file
 
   @Test
   void aFileIsUploadedWithTheMessageAsAForm() {
@@ -322,7 +322,7 @@ class DiscordTest {
     assertThat(posts(FakeDiscord.HOOK)).isEmpty();
   }
 
-  // ---------------------------------------------------------------- Discord's answers in words
+  // Discord's answers in words
 
   @Test
   void whatDiscordRefusesGoesToTheErrorOutputInItsWords() {
@@ -371,7 +371,7 @@ class DiscordTest {
     }
   }
 
-  // ---------------------------------------------------------------- never sent twice
+  // never sent twice
 
   @Test
   void aSendIsNeverRepeatedOnceItMayHaveReachedDiscord() {
@@ -387,7 +387,7 @@ class DiscordTest {
     }
   }
 
-  // ---------------------------------------------------------------- rate limits
+  // rate limits
 
   @Test
   void aThrottleIsWaitedOutAsDiscordAsksAndTheSendIsTriedAgain() {
@@ -452,7 +452,7 @@ class DiscordTest {
     }
   }
 
-  // ---------------------------------------------------------------- simulate, secrets
+  // simulate, secrets
 
   @Test
   void simulatedNothingIsSentAndThePreviewShowsWhatWouldBe() {

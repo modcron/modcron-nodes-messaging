@@ -198,7 +198,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
       @Field(label = "Name", help = "The field's name, such as In-Reply-To.") String name,
       @Field(label = "Value", templates = true, help = "Its value. May use {{path}}.") String value) {}
 
-  // ---------------------------------------------------------------- the config
+  // the config
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -303,7 +303,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     return new ConnectionNeed(key, SMTP, SMTP_BYTES, 0);
   }
 
-  // ---------------------------------------------------------------- a message
+  // a message
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
@@ -468,7 +468,7 @@ public class SendEmail implements ProcessNode<SendEmail.Config> {
     return out;
   }
 
-  // ---------------------------------------------------------------- sending
+  // sending
 
   private void send(
       NodeHost<Config> host,

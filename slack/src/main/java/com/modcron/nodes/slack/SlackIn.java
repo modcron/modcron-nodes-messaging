@@ -255,7 +255,7 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
     return problems;
   }
 
-  // ---------------------------------------------------------------- one request
+  // one request
 
   private void handle(TriggerHost<Config> host, HttpRequest request, PendingReply reply) {
     HttpReply answer;
@@ -377,7 +377,7 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
     return s.toString();
   }
 
-  // ---------------------------------------------------------------- what Slack says
+  // what Slack says
 
   private HttpReply event(TriggerHost<Config> host, Config c, JsonNode json) {
     String kind = json.path("type").asString("");
@@ -548,7 +548,7 @@ public class SlackIn implements TriggerNode<SlackIn.Config> {
     }
   }
 
-  // ---------------------------------------------------------------- small helpers
+  // small helpers
 
   /** The event ids taken, the newest 5,000: a repeat is recognised by being in it. */
   static final class Seen {

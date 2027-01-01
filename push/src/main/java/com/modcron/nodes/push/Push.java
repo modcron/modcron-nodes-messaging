@@ -212,7 +212,7 @@ public class Push implements ProcessNode<Push.Config> {
     }
   }
 
-  // ---------------------------------------------------------------- the config
+  // the config
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -275,7 +275,7 @@ public class Push implements ProcessNode<Push.Config> {
     };
   }
 
-  // ---------------------------------------------------------------- a message
+  // a message
 
   /** The service the node is set to, with its settings as they are now (a changed token is seen at once). */
   static Backend backend(NodeHost<Config> host) throws NodeError {
@@ -368,7 +368,7 @@ public class Push implements ProcessNode<Push.Config> {
     return new Note(title, text, level, link, Support.text(c.linkTitle(), in), attachment, mib * Support.MIB, retry, expire);
   }
 
-  // ---------------------------------------------------------------- sending
+  // sending
 
   /** What a lost or unreadable answer means once the push may have reached the service. */
   static final String MAY_HAVE_BEEN_SENT =

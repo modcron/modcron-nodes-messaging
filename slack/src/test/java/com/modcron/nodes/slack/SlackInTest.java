@@ -30,7 +30,7 @@ class SlackInTest {
     s.close();
   }
 
-  // ---------------------------------------------------------------- requests as Slack makes them
+  // requests as Slack makes them
 
   static String callback(String eventId, String eventJson) {
     return "{\"type\":\"event_callback\",\"team_id\":\"T0TEST\",\"event_id\":\""
@@ -72,7 +72,7 @@ class SlackInTest {
     return h.received("out");
   }
 
-  // ---------------------------------------------------------------- tests
+  // tests
 
   @Test
   void theUrlVerificationChallengeIsAnsweredOnlyWhenSigned() {
@@ -219,7 +219,7 @@ class SlackInTest {
     }
   }
 
-  // ---------------------------------------------------------------- who may call
+  // who may call
 
   @Test
   void aRequestSlackDidNotSignIsRefusedAndNeverSent() {
@@ -305,7 +305,7 @@ class SlackInTest {
     }
   }
 
-  // ---------------------------------------------------------------- the service
+  // the service
 
   @Test
   void aServiceWithNoSigningSecretIsNotSetUpYetNoAlarmAndRefusesEveryRequest() throws Exception {
@@ -345,7 +345,7 @@ class SlackInTest {
     }
   }
 
-  // ---------------------------------------------------------------- a flow that is backed up
+  // a flow that is backed up
 
   /** Slack In on a host whose flow refuses every emit with this; returns the answers given. */
   static List<HttpReply> refusedBy(RuntimeException refusal, int requests) throws Exception {

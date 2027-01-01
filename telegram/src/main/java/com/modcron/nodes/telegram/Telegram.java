@@ -471,7 +471,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
     return Outputs.to("out", out);
   }
 
-  // ---------------------------------------------------------------- operations
+  // operations
 
   private Message sendMessage(Message in, NodeHost<Config> host, BotApi a) throws NodeError {
     Config c = host.config();
@@ -788,7 +788,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
     return Support.write(in, c.resultPath(), result);
   }
 
-  // ---------------------------------------------------------------- parts
+  // parts
 
   /** The chat: a number as a number, a @username as text. */
   static JsonNode chat(Config c, Message in) throws NodeError {
@@ -946,7 +946,7 @@ public class Telegram implements ProcessNode<Telegram.Config> {
         + "; nothing was sent";
   }
 
-  // ---------------------------------------------------------------- validation
+  // validation
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {

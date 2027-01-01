@@ -53,7 +53,7 @@ class PushTest {
     return fakeOf(service).seen("POST", pathOf(service)).size();
   }
 
-  // ---------------------------------------------------------------- each service
+  // each service
 
   @Test
   void pushoverGetsTheFormWithItsTokensAndGivesTheIdAndReceiptBack() {
@@ -175,7 +175,7 @@ class PushTest {
     }
   }
 
-  // ---------------------------------------------------------------- attachments
+  // attachments
 
   @Test
   void pushoverTakesAnImageAndRefusesWhatItCannotTake() {
@@ -234,7 +234,7 @@ class PushTest {
     assertThat(p.total()).isZero();
   }
 
-  // ---------------------------------------------------------------- what cannot be sent
+  // what cannot be sent
 
   @Test
   void whatCannotBeSentIsSaidInWordsAndNothingGoesOut() {
@@ -301,7 +301,7 @@ class PushTest {
     assertThat(p.total()).isZero();
   }
 
-  // ---------------------------------------------------------------- each service's own errors
+  // each service's own errors
 
   @Test
   void pushoverErrorsAreToldApartAndABadTokenOrUserRaisesTheAlarm() {
@@ -368,7 +368,7 @@ class PushTest {
     }
   }
 
-  // ---------------------------------------------------------------- never resent, never held
+  // never resent, never held
 
   @Test
   void aPushWhoseAnswerIsLostMayHaveBeenSentAndIsNeverSentAgain() {
@@ -447,7 +447,7 @@ class PushTest {
     }
   }
 
-  // ---------------------------------------------------------------- simulate and secrets
+  // simulate and secrets
 
   @Test
   void simulatedItBuildsAndChecksTheRequestAndSendsNothingWithEveryTokenHidden() {

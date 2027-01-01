@@ -197,7 +197,7 @@ final class TestMail implements AutoCloseable {
     }
   }
 
-  // ---------------------------------------------------------------- a client of our own
+  // a client of our own
 
   /** A connected IMAP client of the user (the tests' own, not the node's). */
   Store client(String user) throws MessagingException {

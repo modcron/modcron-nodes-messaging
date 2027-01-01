@@ -119,7 +119,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   static List<Problem> problems(Map<String, ?> config) {
     return new SlackSend().validate(Configs.build(SlackSend.Config.class, config), null);

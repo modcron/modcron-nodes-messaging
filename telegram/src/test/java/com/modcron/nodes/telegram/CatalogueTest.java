@@ -122,7 +122,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   static List<Problem> problems(Map<String, ?> config) {
     return new Telegram().validate(Configs.build(Telegram.Config.class, config), null);

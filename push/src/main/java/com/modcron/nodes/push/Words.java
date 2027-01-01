@@ -30,7 +30,7 @@ final class Words {
     return Support.cut(s.strip(), 200);
   }
 
-  // ---------------------------------------------------------------- Pushover
+  // Pushover
 
   static List<String> pushoverErrors(String answer) {
     List<String> out = new ArrayList<>();
@@ -72,7 +72,7 @@ final class Words {
     };
   }
 
-  // ---------------------------------------------------------------- ntfy
+  // ntfy
 
   private static String ntfySaid(String answer) {
     JsonNode t = tree(answer);
@@ -98,7 +98,7 @@ final class Words {
     };
   }
 
-  // ---------------------------------------------------------------- Gotify
+  // Gotify
 
   private static String gotifySaid(String answer) {
     JsonNode t = tree(answer);

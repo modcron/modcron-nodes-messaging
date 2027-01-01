@@ -190,7 +190,7 @@ public class TwilioSend implements ProcessNode<TwilioSend.Config> {
     }
   }
 
-  // ---------------------------------------------------------------- the config
+  // the config
 
   @Override
   public List<Problem> validate(Config c, DraftView draft) {
@@ -251,7 +251,7 @@ public class TwilioSend implements ProcessNode<TwilioSend.Config> {
     return "'" + Support.cut(id, 40) + "' is not a Messaging service SID: it is MG and 32 letters or digits.";
   }
 
-  // ---------------------------------------------------------------- a message
+  // a message
 
   @Override
   public Outputs onMessage(Message in, NodeHost<Config> host) throws Exception {
@@ -341,7 +341,7 @@ public class TwilioSend implements ProcessNode<TwilioSend.Config> {
         .build();
   }
 
-  // ---------------------------------------------------------------- the Twilio message
+  // the Twilio message
 
   /** What is sent: the form fields in order, checked; nothing is sent here. */
   record Request(String to, List<String[]> fields) {
@@ -474,7 +474,7 @@ public class TwilioSend implements ProcessNode<TwilioSend.Config> {
     throw new NodeError(what + " '" + Support.cut(u, 60) + "' is not an http or https address");
   }
 
-  // ---------------------------------------------------------------- sending
+  // sending
 
   /** What a lost or unreadable answer means once the Twilio message may have reached Twilio. */
   static final String MAY_HAVE_BEEN_SENT =

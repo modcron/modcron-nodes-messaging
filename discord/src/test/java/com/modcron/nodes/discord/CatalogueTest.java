@@ -147,7 +147,7 @@ class CatalogueTest {
     }
   }
 
-  // ---------------------------------------------------------------- draft checks
+  // draft checks
 
   static List<Problem> problems(Map<String, ?> config) {
     return new Discord().validate(Configs.build(Discord.Config.class, config), null);
